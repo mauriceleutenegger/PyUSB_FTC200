@@ -126,13 +126,20 @@ def test_polling_survives_exception(connected, scheduled, monkeypatch):
     assert [f for _, f in scheduled if f == connected.UpdateStatus]
 
 
-@pytest.mark.xfail(strict=True, reason="interlock not polled")
+def test_hv_led_follows_device(connected, sim):
+    connected.UpdateStatus()
+    off_colour = led(connected, "HVStatusCanvas", "HVStatusLED")
+    sim.hv_on = True  # e.g. switched by something other than this GUI
+    connected.UpdateStatus()
+    assert connected.ftc.HighVoltageState is True
+    assert led(connected, "HVStatusCanvas", "HVStatusLED") != off_colour
+
+
 def test_interlock_led_follows_device(connected, sim):
     connected.UpdateStatus()
     assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "green"
     sim.interlock_closed = False
-    connected.UpdateStatus()
-    connected.UpdateStatus()
+    connected.UpdateStatus()  # one poll is enough
     assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "red"
 
 

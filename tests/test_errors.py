@@ -99,7 +99,6 @@ def test_print_status_before_any_read(ftc, capsys):
     assert "Voltage setpoint:\tunknown kV" in out
 
 
-@pytest.mark.xfail(strict=True, reason="UpdateStatus does not poll HV state or interlock")
 def test_update_status_polls_hv_and_interlock(ftc, sim):
     ftc.UpdateStatusFull()
     sim.hv_on = True

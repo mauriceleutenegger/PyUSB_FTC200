@@ -509,10 +509,13 @@ class FTC200 :
                              self.GetInterlockStatus,
                              self.GetHighVoltageState])
 
-    # read the frequently changing values; same return convention
+    # read the values that can change without a command from us (monitors,
+    # HV state, interlock); same return convention as UpdateStatusFull
     def UpdateStatus (self) :
         return self.RunAll ([self.GetMonitoredVoltage,
-                             self.GetMonitoredEmissionCurrent])
+                             self.GetMonitoredEmissionCurrent,
+                             self.GetHighVoltageState,
+                             self.GetInterlockStatus])
 
     def RunAll (self, methods) :
         first_error = 0

@@ -344,6 +344,10 @@ class moxtek_control_GUI (tk.Frame) :
     
     def UpdateStatus (self):
         #print ("Updating Status")
+        # poll first, so the indicators below show the current state
+        if self.IsConnected :
+            self.ftc.UpdateStatus ()
+            self.SetStatusVariables ()
         if self.IsConnected :
             self.LEDcolor = "green"
         else :
@@ -361,10 +365,6 @@ class moxtek_control_GUI (tk.Frame) :
         self.HVStatusCanvas.itemconfig(self.HVStatusLED, fill=self.HVLEDcolor)
         self.InterlockStatusCanvas.itemconfig\
             (self.InterlockStatusLED, fill=self.InterlockLEDcolor)
-
-        if self.IsConnected :
-            self.ftc.UpdateStatus ()
-            self.SetStatusVariables ()
         self.master.after (1000, self.UpdateStatus)
 
     def UpdateTicker (self) :
