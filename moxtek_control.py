@@ -232,28 +232,43 @@ class moxtek_control_GUI (tk.Frame) :
         return
 
     def SetHV (self) :
-        # should validate input
-        try :
-            self.ftc.SetVoltageSetpoint (float (self.HVEntry.get ()))
-        except :
-            self.ErrorText = "Error setting HV"
-            self.UpdateErrorText ()
-            return
-        # should add a status update (or maybe it's just updating a lot)
+        self.ApplySetpoint (self.HVEntry, "HV", "kV",
+                            lambda value : self.ftc.SetVoltageSetpoint (value))
         return
 
     def SetEmissionCurrent (self):
-        # should validate input
-        try :
-            stat = self.ftc.SetEmissionCurrentSetpoint \
-                (float (self.EmissionCurrentEntry.get()))
-        except :
-            self.ErrorText = "Error setting emission current"
+        self.ApplySetpoint (self.EmissionCurrentEntry, "emission current",
+                            "{}A".format (muchar),
+                            lambda value : \
+                            self.ftc.SetEmissionCurrentSetpoint (value))
+        return
+
+    # read a setpoint from an entry field and send it; any problem
+    # (not connected, not a number, out of range, comms error) is shown
+    # in the error field
+    def ApplySetpoint (self, entry, name, unit, setter) :
+        if not self.IsConnected :
+            self.ErrorText = "Not connected"
             self.UpdateErrorText ()
             return
-        # status update
+        try :
+            value = float (entry.get ())
+        except ValueError :
+            self.ErrorText = "Invalid {} value: {!r}".format (name, entry.get ())
+            self.UpdateErrorText ()
+            return
+        try :
+            stat = setter (value)
+        except Exception as e :
+            stat = e
+        if stat :
+            self.ErrorText = "Error setting {} to {} {} ({})".format \
+                (name, value, unit, stat)
+            self.UpdateErrorText ()
+            return
+        self.SetStatusVariables ()
         return
-    
+
     def Connect (self) :
         try :
             self.ftc = FTC200.FTC200 (self.device)

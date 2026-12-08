@@ -105,12 +105,32 @@ def test_connect_status_error_is_displayed(gui, sim):
     assert gui.MinMaxHVVar.get() == "10 - 50 kV"  # values that were read are shown
 
 
-@pytest.mark.xfail(strict=True, reason="rejected setpoint not shown in GUI")
 def test_out_of_range_hv_is_reported(connected, sim):
     connected.HVEntry.delete(0, "end")
     connected.HVEntry.insert(0, "99")
     connected.SetHV()
-    assert connected.ErrorText != "N/A"
+    assert connected.Error_Var.get().startswith("Most recent error: Error setting HV to 99.0 kV")
+    assert connected.HVVar.get() == "25.3 kV"
+
+
+def test_invalid_number_is_reported(connected, sim):
+    connected.EmissionCurrentEntry.delete(0, "end")
+    connected.EmissionCurrentEntry.insert(0, "abc")
+    connected.SetEmissionCurrent()
+    assert "Invalid emission current value" in connected.ErrorText
+    assert sim.received[-1][1] != 0x55
+
+
+def test_set_hv_when_not_connected(gui):
+    gui.SetHV()
+    assert gui.ErrorText == "Not connected"
+
+
+def test_setpoint_display_updates(connected, sim):
+    connected.HVEntry.delete(0, "end")
+    connected.HVEntry.insert(0, "30.5")
+    connected.SetHV()
+    assert connected.HVVar.get() == "30.5 kV"
 
 
 def test_single_polling_loop(gui, scheduled):
