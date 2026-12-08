@@ -773,27 +773,30 @@ class FTC200 :
 
     def PrintStatus (self) :
         """Print the stored values for diagnostics (no commands are sent).
-        Run UpdateStatusFull first; values not yet read show as "unknown"
-        or None."""
+        Run UpdateStatusFull first; values not yet read show as
+        "unknown"."""
+        def known (value) :
+            return "unknown" if value is None else value
         def tenths (value) :
             return "unknown" if value is None else "{:.1f}".format (value)
         def state (value, true_text, false_text) :
             if value is None :
                 return "unknown"
             return true_text if value else false_text
-        print ("Serial number:\t{}".format (self.SerialNumber))
-        print ("Firmware version:\t{}".format (self.FirmwareVersion))
-        print ("Minimum HV:\t{} kV".format (self.MinimumHV))
-        print ("Maximum Voltage:\t{}".format (self.MaximumVoltage))
-        print ("MinimumEmissionCurrent:\t{}".format \
-            (self.MinimumEmissionCurrent))
-        print ("MaximumEmissionCurrent:\t{}".format \
-               (self.MaximumEmissionCurrent))
+        print ("Serial number:\t{}".format (known (self.SerialNumber)))
+        print ("Firmware version:\t{}".format (known (self.FirmwareVersion)))
+        print ("Minimum HV:\t{} kV".format (known (self.MinimumHV)))
+        print ("Maximum HV:\t{} kV".format (known (self.MaximumVoltage)))
+        print ("Minimum emission current:\t{} uA".format \
+               (known (self.MinimumEmissionCurrent)))
+        print ("Maximum emission current:\t{} uA".format \
+               (known (self.MaximumEmissionCurrent)))
         print ("Voltage scale factor:\t{} kV/V".format \
                (tenths (self.VoltageScaleFactor)))
         print ("Emission current scale factor:\t{} uA/V".format \
                (tenths (self.EmissionCurrentScaleFactor)))
-        print ("Voltage setpoint:\t{} kV".format (tenths (self.VoltageSetpoint)))
+        print ("Voltage setpoint:\t{} kV".format \
+               (tenths (self.VoltageSetpoint)))
         print ("Emission current setpoint:\t{} uA".format \
                (tenths (self.EmissionCurrentSetpoint)))
         print ("Monitored voltage:\t{} kV".format \

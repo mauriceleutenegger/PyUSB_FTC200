@@ -97,6 +97,16 @@ def test_print_status_before_any_read(ftc, capsys):
     out = capsys.readouterr().out
     assert "Interlock status:\tunknown" in out
     assert "Voltage setpoint:\tunknown kV" in out
+    assert "Maximum HV:\tunknown kV" in out
+
+
+def test_print_status_shows_limit_units(ftc, capsys):
+    ftc.UpdateStatusFull()
+    ftc.PrintStatus()
+    out = capsys.readouterr().out
+    assert "Maximum HV:\t50 kV" in out
+    assert "Minimum emission current:\t0 uA" in out
+    assert "Maximum emission current:\t200 uA" in out
 
 
 def test_update_status_polls_hv_and_interlock(ftc, sim):
