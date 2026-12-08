@@ -150,10 +150,12 @@ class moxtek_control_GUI (tk.Frame) :
         QuitButton = tk.Button(
             master,
             text = 'Quit',
-            command=master.quit,
+            command=self.Quit,
             width=15
         )
         QuitButton.grid(row=0, column=10)
+        # closing the window shuts down the same way as Quit
+        master.protocol ("WM_DELETE_WINDOW", self.Quit)
 
         # print status values
 
@@ -282,11 +284,40 @@ class moxtek_control_GUI (tk.Frame) :
         self.SetStatusVariables ()
         return
 
+    # safe shutdown: turn HV off, return the controller to local
+    # (front-panel) control, then close the port. Every step is attempted
+    # even if an earlier one fails; failures are reported.
     def Disconnect (self) :
-        if self.ftc :
-            self.ftc.disconnect () # this still needs to be implemented in FTC200
-            self.IsConnected = False
-            print ("Disconnected!")
+        if not self.ftc :
+            return 0
+        errors = []
+        if self.IsConnected :
+            try :
+                if self.ftc.SetHighVoltageState (False) :
+                    errors.append ("could not turn HV off")
+            except Exception as e :
+                errors.append ("could not turn HV off ({})".format (e))
+            try :
+                if self.ftc.ClearRemoteStatus () :
+                    errors.append ("could not return to local control")
+            except Exception as e :
+                errors.append ("could not return to local control ({})"\
+                               .format (e))
+        self.ftc.disconnect ()
+        self.IsConnected = False
+        if errors :
+            self.ErrorText = "Disconnect: " + "; ".join (errors)
+            self.UpdateErrorText ()
+            print ("WARNING: " + self.ErrorText)
+            return 1
+        print ("Disconnected!")
+        return 0
+
+    # Quit button and window close: shut down safely, then exit. Exits
+    # even if the shutdown reported a problem (printed to the terminal).
+    def Quit (self) :
+        self.Disconnect ()
+        self.master.quit ()
         return
 
     def SetStatusVariables (self) :

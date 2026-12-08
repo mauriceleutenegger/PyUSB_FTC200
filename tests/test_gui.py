@@ -208,8 +208,6 @@ def test_hv_led_grey_when_not_connected(gui):
     assert led(gui, "HVStatusCanvas", "HVStatusLED") == "grey"
 
 
-@pytest.mark.xfail(strict=True, reason="disconnect should turn HV off, send 0x5E "
-                                       "and close the port")
 def test_disconnect_turns_hv_off_and_releases_front_panel(connected, sim, ports):
     connected.ToggleHV()
     assert sim.hv_on
@@ -219,3 +217,37 @@ def test_disconnect_turns_hv_off_and_releases_front_panel(connected, sim, ports)
     assert sim.remote is False
     assert not ports[-1].is_open
     assert connected.IsConnected is False
+
+
+def test_disconnect_with_hv_off(connected, sim, ports):
+    assert connected.Disconnect() == 0
+    assert [r[1] for r in sim.received[-2:]] == [0x5A, 0x5E]
+    assert not ports[-1].is_open
+
+
+def test_disconnect_reports_failure_but_still_closes(connected, sim, ports):
+    sim.next_status = 9  # HV-off command fails
+    assert connected.Disconnect() == 1
+    assert "could not turn HV off" in connected.Error_Var.get()
+    assert sim.received[-1][1] == 0x5E  # still released the front panel
+    assert not ports[-1].is_open
+    assert connected.IsConnected is False
+
+
+def test_disconnect_when_never_connected(gui):
+    assert gui.Disconnect() == 0
+
+
+def test_quit_turns_hv_off_then_exits(connected, sim, ports, monkeypatch):
+    exited = []
+    monkeypatch.setattr(connected.master, "quit", lambda: exited.append(True))
+    connected.ToggleHV()
+    assert sim.hv_on
+    connected.Quit()
+    assert sim.hv_on is False and sim.remote is False
+    assert not ports[-1].is_open
+    assert exited == [True]
+
+
+def test_window_close_runs_quit(gui):
+    assert gui.master.protocol("WM_DELETE_WINDOW") != ""
