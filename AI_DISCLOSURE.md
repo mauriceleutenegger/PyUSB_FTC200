@@ -16,3 +16,4 @@ did and what the maintainer reviewed. Code not listed here was written by the ma
 Claude wrote each fix below, one commit per fix, with matching test changes. The maintainer
 approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: timeouts raised `AttributeError` (undefined `debug` flag).
+- `FTC200.py`: replies failing validation (start byte, checksum, command echo) were decoded as valid.

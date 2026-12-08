@@ -31,21 +31,18 @@ def test_short_reply_returns_error(ftc, sim):
     assert ftc.GetVoltageSetpoint() == 1
 
 
-@pytest.mark.xfail(strict=True, reason="reply validation failure is ignored")
 def test_bad_checksum_is_rejected(ftc, sim):
     sim.corrupt_checksum = True
     assert ftc.GetMaximumVoltage() != 0
     assert ftc.MaximumVoltage is None
 
 
-@pytest.mark.xfail(strict=True, reason="reply validation failure is ignored")
 def test_wrong_command_echo_is_rejected(ftc, sim):
     sim.wrong_command_echo = True
     assert ftc.GetMaximumVoltage() != 0
     assert ftc.MaximumVoltage is None
 
 
-@pytest.mark.xfail(strict=True, reason="reply validation failure is ignored")
 def test_bad_start_byte_is_rejected(ftc, sim):
     sim.corrupt_start_byte = True
     assert ftc.GetMaximumVoltage() != 0

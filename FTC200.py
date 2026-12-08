@@ -119,6 +119,8 @@ class FTC200 :
         stat = self.CheckData (commandbyte)
         if stat :
             print ("Error in data checks")
+            return 1
+        return 0
 
     # intentionally omitting SetSerialNumber
     
