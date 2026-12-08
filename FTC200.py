@@ -59,6 +59,8 @@ class FTC200 :
         self.InterlockStatus = None
         self.HighVoltageState = None
         self.HighVoltageRestoreOnPowerUp = None # True = HV comes back on
+        self.EEPromAddress = None # last address read with ReadEEProm
+        self.EEPromData = None # byte read from that address
         return
         
     def __del__ (self) :
@@ -555,8 +557,34 @@ class FTC200 :
             return commandstat
         return 0
 
-    # did not implement WriteEEProm
-    # did not implement ReadEEProm
+    # WriteEEProm is not implemented (undocumented addresses; could corrupt
+    # the stored configuration)
+
+    # read one byte of the controller's EEPROM (address 0-255) into
+    # EEPromData; the manual gives no address map, so this is for
+    # diagnostics and backup only
+    def ReadEEProm (self, address) :
+        if not 0 <= address <= 255 :
+            print ("EEPROM address must be 0-255")
+            return 1
+        commandbyte = 0x61
+        nbytes_t = 2
+        nbytes_r = 4
+        data = bytearray ([address])
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        if self.data[4] != address :
+            print ("EEPROM reply was for a different address")
+            return 1
+        self.EEPromAddress = self.data[4]
+        self.EEPromData = self.data[5]
+        return 0
 
     # did not implement SetPSInputVoltage
     # did not implement GetPSInputVoltage

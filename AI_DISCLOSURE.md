@@ -41,3 +41,4 @@ commits is pending.
 - `FTC200.py`: `GetTubeTypePreset` (0x46).
 - `FTC200.py`: `GetControlVoltageForVoltage` (0x4C).
 - `FTC200.py`: `GetHighVoltageRestoreOnPowerUp` (0x5D).
+- `FTC200.py`: `ReadEEProm` (0x61).

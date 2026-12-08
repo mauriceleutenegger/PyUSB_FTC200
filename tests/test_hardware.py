@@ -69,3 +69,11 @@ def test_tube_type_preset(hw):
 def test_hv_restore_on_power_up(hw):
     assert hw.GetHighVoltageRestoreOnPowerUp() == 0
     print("HV restore on power up:", hw.HighVoltageRestoreOnPowerUp)
+
+
+def test_read_eeprom(hw):
+    values = []
+    for address in range(16):
+        assert hw.ReadEEProm(address) == 0
+        values.append(hw.EEPromData)
+    print("EEPROM 0x00-0x0F:", bytes(values).hex(" "))

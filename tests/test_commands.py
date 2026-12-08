@@ -99,6 +99,28 @@ def test_hv_restore_on_power_up_enabled(ftc, sim):
     assert ftc.HighVoltageRestoreOnPowerUp is True
 
 
+@pytest.mark.parametrize("address", [0, 0x42, 255])
+def test_read_eeprom(ftc, sim, address):
+    sim.eeprom[address] = 0xA5
+    assert ftc.ReadEEProm(address) == 0
+    assert sim.received == [frame(0x61, address)]
+    assert (ftc.EEPromAddress, ftc.EEPromData) == (address, 0xA5)
+
+
+@pytest.mark.parametrize("address", [-1, 256])
+def test_read_eeprom_bad_address_not_sent(ftc, sim, address):
+    assert ftc.ReadEEProm(address) == 1
+    assert sim.received == []
+
+
+def test_read_eeprom_wrong_address_echo(ftc, sim, monkeypatch):
+    real = sim._execute
+    monkeypatch.setattr(sim, "_execute",
+                        lambda c, d: bytes([d[0] + 1, 0]) if c == 0x61 else real(c, d))
+    assert ftc.ReadEEProm(3) == 1
+    assert ftc.EEPromData is None
+
+
 def test_interlock_open(ftc, sim):
     sim.interlock_closed = False
     ftc.GetInterlockStatus()
