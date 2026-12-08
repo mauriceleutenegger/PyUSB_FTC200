@@ -1,6 +1,8 @@
 """Each implemented command: exact request bytes (PM pp. 4-8) and reply decoding."""
 import pytest
 
+import FTC200
+
 from fake_ftc200 import frame
 
 
@@ -219,3 +221,23 @@ def test_clear_error_flushes_buffers(ftc, port):
     port.inject_rx(b"\x00\x01")
     ftc.ClearError()
     assert port.in_waiting == 0
+
+
+def test_context_manager_closes_port(ports, sim):
+    with FTC200.FTC200("/dev/fake-ftc200") as ftc:
+        assert ftc.GetMinimumHV() == 0
+        assert ports[-1].is_open
+    assert not ports[-1].is_open
+
+
+def test_context_manager_closes_on_exception_and_reraises(ports, sim):
+    with pytest.raises(RuntimeError):
+        with FTC200.FTC200("/dev/fake-ftc200"):
+            raise RuntimeError("boom")
+    assert not ports[-1].is_open
+
+
+def test_context_manager_leaves_hv_alone(ports, sim):
+    with FTC200.FTC200("/dev/fake-ftc200") as ftc:
+        ftc.SetHighVoltageState(True)
+    assert sim.hv_on is True

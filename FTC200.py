@@ -76,6 +76,16 @@ class FTC200 :
             connection.close ()
         return 0
 
+    # context manager: "with FTC200 (port) as ftc :" closes the port when
+    # the block ends, even after an exception. It does not change the HV
+    # state; turn HV off yourself if that is what you want.
+    def __enter__ (self) :
+        return self
+
+    def __exit__ (self, exc_type, exc_value, traceback) :
+        self.disconnect ()
+        return False # do not suppress exceptions
+
     def WaitToSendData (self, delay=0.2) :
         timeout = timeit.default_timer () + delay
         while (True) :
