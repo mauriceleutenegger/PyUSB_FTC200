@@ -100,7 +100,6 @@ def test_out_of_range_hv_is_reported(connected, sim):
     assert connected.ErrorText != "N/A"
 
 
-@pytest.mark.xfail(strict=True, reason="UpdateStatus scheduled three times")
 def test_single_polling_loop(gui, scheduled):
     loops = [f for _, f in scheduled if f == gui.UpdateStatus]
     assert len(loops) == 1
@@ -113,17 +112,14 @@ def test_polling_survives_comms_timeout(connected, sim, scheduled):
     assert [f for _, f in scheduled if f == connected.UpdateStatus]
 
 
-@pytest.mark.xfail(strict=True, reason="polling stops after an exception")
 def test_polling_survives_exception(connected, scheduled, monkeypatch):
     def broken():
         raise IOError("simulated failure")
     monkeypatch.setattr(connected.ftc, "UpdateStatus", broken)
     scheduled.clear()
-    try:
-        connected.UpdateStatus()
-    except IOError:
-        pass
+    connected.UpdateStatus()
     assert [f for _, f in scheduled if f == connected.UpdateStatus]
+    assert "simulated failure" in connected.Error_Var.get()
 
 
 def test_hv_led_follows_device(connected, sim):

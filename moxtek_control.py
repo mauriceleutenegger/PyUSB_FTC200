@@ -87,7 +87,6 @@ class moxtek_control_GUI (tk.Frame) :
         self.HVStatusLED = \
             self.HVStatusCanvas.create_oval \
             (button_x0,button_y0,button_x1,button_y1, fill=self.HVLEDcolor)
-        self.HVStatusCanvas.after (1000, self.UpdateStatus)
         # also one for interlock
         self.InterlockStatusCanvas = tk.Canvas \
             (self.master, width=150, height=30)
@@ -99,7 +98,6 @@ class moxtek_control_GUI (tk.Frame) :
             self.InterlockStatusCanvas.create_oval \
             (button_x0,button_y0,button_x1,button_y1,\
              fill=self.InterlockLEDcolor)
-        self.InterlockStatusCanvas.after (1000, self.UpdateStatus)
         
         
         # button to set device path
@@ -342,7 +340,17 @@ class moxtek_control_GUI (tk.Frame) :
         self.UpdateStatusVariables ()
         return
     
+    # periodic status poll; always reschedules itself, even after an error
     def UpdateStatus (self):
+        try :
+            self.RefreshStatus ()
+        except Exception as e :
+            self.ErrorText = "Status update failed: {}".format (e)
+            self.UpdateErrorText ()
+        finally :
+            self.master.after (1000, self.UpdateStatus)
+
+    def RefreshStatus (self):
         #print ("Updating Status")
         # poll first, so the indicators below show the current state
         if self.IsConnected :
@@ -365,7 +373,6 @@ class moxtek_control_GUI (tk.Frame) :
         self.HVStatusCanvas.itemconfig(self.HVStatusLED, fill=self.HVLEDcolor)
         self.InterlockStatusCanvas.itemconfig\
             (self.InterlockStatusLED, fill=self.InterlockLEDcolor)
-        self.master.after (1000, self.UpdateStatus)
 
     def UpdateTicker (self) :
         self.tick_value += 1
