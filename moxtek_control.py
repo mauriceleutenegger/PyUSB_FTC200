@@ -266,7 +266,7 @@ class moxtek_control_GUI (tk.Frame) :
         stat = self.ftc.UpdateStatusFull ()
         if stat :
             self.ErrorText = "Error getting status update"
-            return
+            self.UpdateErrorText ()
         self.SetStatusVariables ()
         return
 
@@ -311,12 +311,14 @@ class moxtek_control_GUI (tk.Frame) :
                 self.TurnHVOff ()
             except :
                 self.ErrorText = "Error turning off HV"
+                self.UpdateErrorText ()
                 return
         else :
             try :
                 self.TurnHVOn ()
             except :
                 self.ErrorText = "Error turning on HV"
+                self.UpdateErrorText ()
                 return
         return
 
@@ -327,7 +329,7 @@ class moxtek_control_GUI (tk.Frame) :
         stat = self.ftc.UpdateStatusFull ()
         if stat :
             raise IOError
-        self.UpdateStatusVariables ()
+        self.SetStatusVariables ()
         return
 
     def TurnHVOff (self) :
@@ -337,7 +339,7 @@ class moxtek_control_GUI (tk.Frame) :
         stat = self.ftc.UpdateStatusFull ()
         if stat :
             raise IOError
-        self.UpdateStatusVariables ()
+        self.SetStatusVariables ()
         return
     
     # periodic status poll; always reschedules itself, even after an error

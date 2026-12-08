@@ -24,3 +24,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: `UpdateStatusFull`/`UpdateStatus` ignored errors; `PrintStatus` failed on values not yet read.
 - `FTC200.py`, `moxtek_control.py`: HV-state and interlock indicators were never refreshed by polling.
 - `moxtek_control.py`: three status-polling loops were started, and an exception stopped polling for good.
+- `moxtek_control.py`: HV toggle called a non-existent method; several errors were never displayed.

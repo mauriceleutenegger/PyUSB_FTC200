@@ -86,10 +86,23 @@ def test_toggle_hv_requires_connection(gui, sim):
     assert sim.hv_on is False
 
 
-@pytest.mark.xfail(strict=True, reason="HV toggle calls non-existent UpdateStatusVariables")
 def test_toggle_hv_reports_no_error(connected, sim):
     connected.ToggleHV()
     assert connected.ErrorText == "N/A"
+    assert connected.HVVar.get() == "25.3 kV"
+
+
+def test_toggle_hv_error_is_displayed(connected, sim):
+    sim.next_status = 7
+    connected.ToggleHV()
+    assert connected.Error_Var.get() == "Most recent error: Error turning on HV"
+
+
+def test_connect_status_error_is_displayed(gui, sim):
+    sim.next_status = 7
+    gui.Connect()
+    assert gui.Error_Var.get() == "Most recent error: Error getting status update"
+    assert gui.MinMaxHVVar.get() == "10 - 50 kV"  # values that were read are shown
 
 
 @pytest.mark.xfail(strict=True, reason="rejected setpoint not shown in GUI")
