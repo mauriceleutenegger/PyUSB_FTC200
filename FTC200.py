@@ -1,4 +1,5 @@
 import serial
+import time
 import timeit
 
 # Utility functions
@@ -70,14 +71,16 @@ class FTC200 :
             if timeit.default_timer () > timeout :
                 if self.debug : print ("Writing timed out")
                 return 1 # failure
+            time.sleep (0.001)
         return 2 # should not get here
 
     def ReceiveData (self, nbytes_r, delay=0.2) :
         data = bytearray ()
         timeout = timeit.default_timer () + delay
         while (True) :
-            if self.serial_connection.in_waiting > 0 :
-                byte = self.serial_connection.read (1)
+            # blocks for up to the port timeout instead of busy-waiting
+            byte = self.serial_connection.read (1)
+            if byte :
                 # discard anything before the start byte (resynchronise)
                 if data or byte[0] == 27 :
                     data += byte

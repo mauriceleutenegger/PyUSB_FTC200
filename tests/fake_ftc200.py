@@ -15,6 +15,8 @@ This module deliberately does not import FTC200.py: frames are built and checked
 independently, so tests do not just compare the library with itself.
 """
 
+import time
+
 ESC = 0x1B
 
 
@@ -221,10 +223,12 @@ class FakeSerial:
         self.is_open = True
         self._tx = bytearray()
         self._rx = bytearray()
+        self.read_calls = 0
 
     # pyserial API used by FTC200.py
     @property
     def in_waiting(self):
+        self.read_calls += 1  # a poll counts like a read for busy-wait checks
         return len(self._rx)
 
     @property
@@ -242,6 +246,9 @@ class FakeSerial:
         return len(data)
 
     def read(self, size=1):
+        self.read_calls += 1
+        if not self._rx and self.timeout:
+            time.sleep(self.timeout)  # like pyserial: block until timeout
         out, self._rx = bytes(self._rx[:size]), self._rx[size:]
         return out
 

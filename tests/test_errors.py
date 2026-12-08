@@ -110,6 +110,13 @@ def test_junk_before_start_byte_is_skipped(ftc, sim, port, monkeypatch):
     assert ftc.MaximumVoltage == 50
 
 
+def test_timeout_does_not_busy_wait(ftc, sim, port):
+    sim.no_reply = True
+    assert ftc.GetMinimumHV() == 1
+    assert port.read_calls <= 3  # blocking reads, not a tight polling loop
+    # (the old in_waiting polling loop made thousands of calls in 0.2 s)
+
+
 def test_timeout_message_only_in_debug_mode(ftc, sim, capsys):
     sim.no_reply = True
     ftc.GetMinimumHV()
