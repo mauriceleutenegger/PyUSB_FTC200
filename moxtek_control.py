@@ -80,7 +80,9 @@ class moxtek_control_GUI (tk.Frame) :
         self.HVStatusCanvas = tk.Canvas (self.master, width=150, height=30)
         self.HVStatusCanvas.create_text (50,canvas_y,text='HV Status')
         self.HVStatusCanvas.grid (row=1, column=1)
-        self.HVLEDcolor = 'red'
+        # HV indicator: red = HV on (as on the controller's X_RAYS LED),
+        # green = off, grey = unknown (not connected)
+        self.HVLEDcolor = 'grey'
         self.HVStatusLED = \
             self.HVStatusCanvas.create_oval \
             (button_x0,button_y0,button_x1,button_y1, fill=self.HVLEDcolor)
@@ -372,11 +374,13 @@ class moxtek_control_GUI (tk.Frame) :
             self.LEDcolor = "green"
         else :
             self.LEDcolor = "red"
+        if not self.IsConnected or self.ftc.HighVoltageState is None :
+            self.HVLEDcolor = "grey"
+        elif self.ftc.HighVoltageState :
+            self.HVLEDcolor = "red"
+        else :
+            self.HVLEDcolor = "green"
         if self.IsConnected :
-            if self.ftc.HighVoltageState :
-                self.HVLEDcolor = "green"
-            else :
-                self.HVLEDcolor = "red"
             if self.ftc.InterlockStatus :
                 self.InterlockLEDcolor = "green"
             else :

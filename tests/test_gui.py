@@ -192,11 +192,20 @@ def test_interlock_led_follows_device(connected, sim):
     assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "red"
 
 
-@pytest.mark.xfail(strict=True, reason="HV on should be shown red")
 def test_hv_led_red_when_on(connected, sim):
     connected.ToggleHV()
     connected.UpdateStatus()
     assert led(connected, "HVStatusCanvas", "HVStatusLED") == "red"
+
+
+def test_hv_led_green_when_off(connected, sim):
+    connected.UpdateStatus()
+    assert led(connected, "HVStatusCanvas", "HVStatusLED") == "green"
+
+
+def test_hv_led_grey_when_not_connected(gui):
+    gui.UpdateStatus()
+    assert led(gui, "HVStatusCanvas", "HVStatusLED") == "grey"
 
 
 @pytest.mark.xfail(strict=True, reason="disconnect should turn HV off, send 0x5E "
