@@ -1,0 +1,13 @@
+# AI disclosure
+
+Parts of this repository were written with the help of Claude (Anthropic), an AI assistant,
+working in Claude Code under the maintainer's direction. Each entry below records what Claude
+did and what the maintainer reviewed. Code not listed here was written by the maintainer.
+
+## 2026-12-08: Test harness
+- Files: `tests/` (all files), `pytest.ini`, `requirements-dev.txt`, `.gitignore`,
+  `AI_DISCLOSURE.md`, `README.md` ("Running tests" section)
+- Claude: wrote all of these files. Also audited `FTC200.py` and `moxtek_control.py` against
+  the Moxtek reference documents. The audit findings are encoded as `xfail` tests. No library or
+  GUI code was changed.
+- Maintainer: reviewed the audit findings, the test plan and the test code.

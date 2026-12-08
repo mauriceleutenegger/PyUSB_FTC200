@@ -1,0 +1,58 @@
+"""Hardware-in-the-loop tests: READ-ONLY commands only.
+
+Skipped unless pytest is run with --ftc200-port=<device>. Nothing in this file may
+send a Set command, change HV state, or write EEPROM / serial number / presets.
+See the hardware rules in the project notes before adding anything here.
+"""
+import time
+
+import pytest
+
+import FTC200
+from fake_ftc200 import frame
+
+pytestmark = pytest.mark.hardware
+
+READ_ONLY = {0x43, 0x44, 0x46, 0x48, 0x4A, 0x4C, 0x4E, 0x50, 0x52, 0x54, 0x56,
+             0x57, 0x58, 0x59, 0x5B, 0x5D, 0x63}
+
+
+@pytest.fixture(scope="module")
+def hw(request):
+    ftc = FTC200.FTC200(request.config.getoption("--ftc200-port"))
+    ftc.debug = False  # so a timeout returns 1 on library versions lacking this attribute
+    yield ftc
+    ftc.serial_connection.close()
+
+
+def raw_query(ftc, command, wait=0.5):
+    """Send a read-only command and return every byte received within `wait` s."""
+    assert command in READ_ONLY
+    port = ftc.serial_connection
+    port.reset_input_buffer()
+    port.write(frame(command))
+    time.sleep(wait)
+    return port.read(port.in_waiting)
+
+
+def test_identity(hw):
+    assert hw.GetSerialNumber() == 0
+    assert hw.GetFirmwareVersion() == 0
+    print("serial", hw.SerialNumber, "firmware", hw.FirmwareVersion)
+
+
+def test_full_status_read(hw):
+    hw.UpdateStatusFull()
+    hw.PrintStatus()
+    assert 0 < hw.MinimumHV < hw.MaximumVoltage <= 50
+    assert 0 <= hw.MinimumEmissionCurrent < hw.MaximumEmissionCurrent <= 200
+    assert hw.MinimumHV <= hw.VoltageSetpoint <= hw.MaximumVoltage
+
+
+@pytest.mark.parametrize("command", [0x4C, 0x54])
+def test_control_voltage_reply_length(hw, command):
+    """The manual says NUM_BYTES = 3, FTC200.py expects 4 for 0x54. Record what arrives."""
+    reply = raw_query(hw, command)
+    print("0x%02X reply: %s" % (command, reply.hex(" ")))
+    assert reply[:2] == bytes([0x1B, command])
+    assert len(reply) == reply[2] + 3

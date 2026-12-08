@@ -1,0 +1,147 @@
+"""moxtek_control.py driven against the simulator.
+
+The Tk mainloop never runs: `after` is intercepted, so scheduled callbacks are
+recorded rather than run, and tests call the handlers directly. These tests are
+skipped where Tk cannot open a display.
+"""
+import tkinter as tk
+
+import pytest
+
+import moxtek_control
+from conftest import PORT
+
+
+@pytest.fixture
+def scheduled(monkeypatch):
+    """Record (delay, callback) for every Tk `after` call instead of scheduling it."""
+    calls = []
+    monkeypatch.setattr(tk.Misc, "after",
+                        lambda self, ms, func=None, *a: calls.append((ms, func)) or "id")
+    return calls
+
+
+@pytest.fixture
+def gui(ports, scheduled, monkeypatch):
+    monkeypatch.setattr(moxtek_control, "find_files", lambda d, p: iter([PORT]))
+    try:
+        root = tk.Tk()
+    except tk.TclError as e:
+        pytest.skip("no display for Tk: %s" % e)
+    root.withdraw()
+    app = moxtek_control.moxtek_control_GUI(root)
+    yield app
+    root.destroy()
+
+
+@pytest.fixture
+def connected(gui):
+    gui.Connect()
+    assert gui.IsConnected
+    return gui
+
+
+def led(app, canvas, item):
+    return getattr(app, canvas).itemcget(getattr(app, item), "fill")
+
+
+def test_guess_device(gui):
+    assert gui.device == PORT
+    assert gui.DeviceEntry.get() == PORT
+
+
+def test_connect_shows_status(connected, sim):
+    app = connected
+    assert app.HVVar.get() == "25.3 kV"
+    assert app.EmissionCurrentVar.get() == "123.4 μA"
+    assert app.MinMaxHVVar.get() == "10 - 50 kV"
+    assert app.MinMaxIemVar.get() == "0 - 200 μA"
+    assert "A1234" in app.SerialNumberVar.get()
+
+
+def test_set_hv(connected, sim):
+    connected.HVEntry.delete(0, "end")
+    connected.HVEntry.insert(0, "30.5")
+    connected.SetHV()
+    assert sim.voltage_setpoint == (30, 5)
+
+
+def test_set_emission_current(connected, sim):
+    connected.EmissionCurrentEntry.delete(0, "end")
+    connected.EmissionCurrentEntry.insert(0, "50.2")
+    connected.SetEmissionCurrent()
+    assert sim.emission_setpoint == (50, 2)
+
+
+def test_toggle_hv_switches_device(connected, sim):
+    connected.ToggleHV()
+    assert sim.hv_on is True
+    connected.ToggleHV()
+    assert sim.hv_on is False
+
+
+def test_toggle_hv_requires_connection(gui, sim):
+    gui.ToggleHV()
+    assert gui.ErrorText == "Not connected"
+    assert sim.hv_on is False
+
+
+@pytest.mark.xfail(strict=True, reason="HV toggle calls non-existent UpdateStatusVariables")
+def test_toggle_hv_reports_no_error(connected, sim):
+    connected.ToggleHV()
+    assert connected.ErrorText == "N/A"
+
+
+@pytest.mark.xfail(strict=True, reason="rejected setpoint not shown in GUI")
+def test_out_of_range_hv_is_reported(connected, sim):
+    connected.HVEntry.delete(0, "end")
+    connected.HVEntry.insert(0, "99")
+    connected.SetHV()
+    assert connected.ErrorText != "N/A"
+
+
+@pytest.mark.xfail(strict=True, reason="UpdateStatus scheduled three times")
+def test_single_polling_loop(gui, scheduled):
+    loops = [f for _, f in scheduled if f == gui.UpdateStatus]
+    assert len(loops) == 1
+
+
+@pytest.mark.xfail(strict=True, reason="polling stops after a comms error")
+def test_polling_survives_comms_error(connected, sim, scheduled):
+    scheduled.clear()
+    sim.no_reply = True
+    try:
+        connected.UpdateStatus()
+    except Exception:
+        pass
+    assert [f for _, f in scheduled if f == connected.UpdateStatus]
+
+
+@pytest.mark.xfail(strict=True, reason="interlock not polled")
+def test_interlock_led_follows_device(connected, sim):
+    connected.UpdateStatus()
+    assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "green"
+    sim.interlock_closed = False
+    connected.UpdateStatus()
+    connected.UpdateStatus()
+    assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "red"
+
+
+@pytest.mark.xfail(strict=True, reason="HV on should be shown red")
+def test_hv_led_red_when_on(connected, sim):
+    connected.ToggleHV()
+    connected.UpdateStatus()
+    assert led(connected, "HVStatusCanvas", "HVStatusLED") == "red"
+
+
+@pytest.mark.xfail(strict=True, reason="disconnect should turn HV off, send 0x5E "
+                                       "and close the port")
+def test_disconnect_turns_hv_off_and_releases_front_panel(connected, sim, ports):
+    connected.ToggleHV()
+    assert sim.hv_on
+    connected.Disconnect()
+    assert sim.hv_on is False
+    assert sim.received[-1][1] == 0x5E
+    assert sim.remote is False
+    assert not ports[-1].is_open
+    assert connected.IsConnected is False

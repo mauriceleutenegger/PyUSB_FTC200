@@ -1,0 +1,170 @@
+"""Each implemented command: exact request bytes (PM pp. 4-8) and reply decoding."""
+import pytest
+
+from fake_ftc200 import frame
+
+
+def test_serial_port_settings(ftc, port):
+    # UM p. 5: RS-232, 9600 baud. Parity/stop bits undocumented: pyserial default 8N1.
+    assert port.port == "/dev/fake-ftc200"
+    assert port.baudrate == 9600
+    assert port.kwargs == {}
+
+
+# (method, request frame, attribute, expected value)
+GETTERS = [
+    ("GetSerialNumber", frame(0x43), "SerialNumber", "A1234"),
+    ("GetFirmwareVersion", frame(0x44), "FirmwareVersion", "1.05"),
+    ("GetMinimumHV", frame(0x48), "MinimumHV", 10),
+    ("GetMaximumVoltage", frame(0x4A), "MaximumVoltage", 50),
+    ("GetVoltageSetpoint", frame(0x4E), "VoltageSetpoint", 25.3),
+    ("GetMinimumEmissionCurrent", frame(0x50), "MinimumEmissionCurrent", 0),
+    ("GetMaximumEmissionCurrent", frame(0x52), "MaximumEmissionCurrent", 200),
+    ("GetControlVoltageForEmissionCurrent", frame(0x54), "ControlVoltageValue", 3),
+    ("GetEmissionCurrentSetpoint", frame(0x56), "EmissionCurrentSetpoint", 123.4),
+    ("GetInterlockStatus", frame(0x59), "InterlockStatus", True),
+    ("GetHighVoltageState", frame(0x5B), "HighVoltageState", False),
+]
+
+
+@pytest.mark.parametrize("method, sent, attribute, expected", GETTERS,
+                         ids=[g[0] for g in GETTERS])
+def test_getter(ftc, sim, method, sent, attribute, expected):
+    assert getattr(ftc, method)() == 0
+    assert sim.received == [sent]
+    assert getattr(ftc, attribute) == pytest.approx(expected)
+
+
+def test_get_commands_are_four_bytes():
+    # Every Get sends NUM_BYTES = 1 (checksum only): ESC, cmd, 0x01, chk.
+    for _, request, _, _ in GETTERS:
+        assert len(request) == 4 and request[2] == 1
+
+
+def test_voltage_setpoint_parts(ftc, sim):
+    sim.voltage_setpoint = (41, 7)
+    ftc.GetVoltageSetpoint()
+    assert (ftc.VoltageSetpointWhole, ftc.VoltageSetpointDecimal) == (41, 7)
+    assert ftc.VoltageSetpoint == pytest.approx(41.7)
+
+
+def test_emission_setpoint_uses_two_byte_whole_part(ftc, sim):
+    sim.emission_setpoint = (0x012C, 5)  # 300.5 uA, high byte non-zero
+    ftc.GetEmissionCurrentSetpoint()
+    assert ftc.EmissionCurrentSetpointWhole == 300
+    assert ftc.EmissionCurrentSetpoint == pytest.approx(300.5)
+
+
+def test_emission_limits_use_two_bytes(ftc, sim):
+    sim.minimum_emission_current = 0x0102
+    sim.maximum_emission_current = 0x0304
+    ftc.GetMinimumEmissionCurrent()
+    ftc.GetMaximumEmissionCurrent()
+    assert (ftc.MinimumEmissionCurrent, ftc.MaximumEmissionCurrent) == (258, 772)
+
+
+def test_monitored_values_hv_off(ftc):
+    assert ftc.GetMonitoredVoltage() == 0
+    assert ftc.GetMonitoredEmissionCurrent() == 0
+    assert ftc.MonitoredVoltage == 0
+    assert ftc.MonitoredEmissionCurrent == 0
+
+
+def test_monitored_values_hv_on(ftc, sim):
+    sim.hv_on = True
+    sim.voltage_setpoint = (12, 3)
+    sim.emission_setpoint = (0x0100, 9)
+    ftc.GetMonitoredVoltage()
+    ftc.GetMonitoredEmissionCurrent()
+    assert sim.received == [frame(0x57), frame(0x58)]
+    assert (ftc.MonitoredVoltageWhole, ftc.MonitoredVoltageDecimal) == (12, 3)
+    assert ftc.MonitoredVoltage == pytest.approx(12.3)
+    assert (ftc.MonitoredEmissionCurrentWhole,
+            ftc.MonitoredEmissionCurrentDecimal) == (256, 9)
+    assert ftc.MonitoredEmissionCurrent == pytest.approx(256.9)
+
+
+def test_interlock_open(ftc, sim):
+    sim.interlock_closed = False
+    ftc.GetInterlockStatus()
+    assert ftc.InterlockStatus is False
+
+
+# -- setters --------------------------------------------------------------
+
+@pytest.fixture
+def limits(ftc, sim):
+    """Read the limits that the Set methods check against, then clear the log."""
+    ftc.GetMinimumHV()
+    ftc.GetMaximumVoltage()
+    ftc.GetMinimumEmissionCurrent()
+    ftc.GetMaximumEmissionCurrent()
+    sim.received.clear()
+
+
+@pytest.mark.parametrize("kv, whole, dec", [(10, 10, 0), (25.3, 25, 3), (49.9, 49, 9),
+                                            (50.0, 50, 0)])
+def test_set_voltage_setpoint(ftc, sim, limits, kv, whole, dec):
+    assert ftc.SetVoltageSetpoint(kv) == 0
+    assert sim.received == [frame(0x4D, whole, dec)]
+    assert sim.voltage_setpoint == (whole, dec)
+    assert ftc.VoltageSetpoint == pytest.approx(kv)
+
+
+@pytest.mark.parametrize("ua, hi, lo, dec", [(0, 0, 0, 0), (123.4, 0, 123, 4),
+                                             (199.9, 0, 199, 9)])
+def test_set_emission_current_setpoint(ftc, sim, limits, ua, hi, lo, dec):
+    assert ftc.SetEmissionCurrentSetpoint(ua) == 0
+    assert sim.received == [frame(0x55, hi, lo, dec)]
+    assert ftc.EmissionCurrentSetpoint == pytest.approx(ua)
+
+
+def test_set_emission_current_above_255(ftc, sim, limits):
+    sim.maximum_emission_current = 1000
+    ftc.GetMaximumEmissionCurrent()
+    sim.received.clear()
+    assert ftc.SetEmissionCurrentSetpoint(300.5) == 0
+    assert sim.received == [frame(0x55, 0x01, 0x2C, 5)]
+
+
+@pytest.mark.parametrize("method, value", [("SetVoltageSetpoint", 9.9),
+                                           ("SetVoltageSetpoint", 50.1),
+                                           ("SetEmissionCurrentSetpoint", -0.1),
+                                           ("SetEmissionCurrentSetpoint", 200.1)])
+def test_setpoint_out_of_range_is_refused_without_sending(ftc, sim, limits, method, value):
+    assert getattr(ftc, method)(value) == 1
+    assert sim.received == []
+
+
+@pytest.mark.parametrize("state, byte", [(True, 1), (False, 0)])
+def test_set_high_voltage_state(ftc, sim, state, byte):
+    sim.hv_on = not state
+    assert ftc.SetHighVoltageState(state) == 0
+    assert sim.received == [frame(0x5A, byte)]
+    assert sim.hv_on is state
+    assert ftc.HighVoltageState is state
+
+
+def test_hv_state_follows_device_echo(ftc, sim):
+    # The library stores the state the controller reports, not the one requested.
+    sim.interlock_closed = False
+    assert ftc.SetHighVoltageState(True) == 0
+    assert ftc.HighVoltageState is False
+
+
+def test_update_status_full_reads_everything(ftc, sim):
+    ftc.UpdateStatusFull()
+    assert [r[1] for r in sim.received] == [0x43, 0x44, 0x48, 0x4A, 0x4E, 0x50, 0x52,
+                                             0x54, 0x56, 0x57, 0x58, 0x59, 0x5B]
+    ftc.PrintStatus()  # all values present, must not raise
+
+
+def test_update_status_reads_monitors(ftc, sim):
+    ftc.UpdateStatus()
+    assert [r[1] for r in sim.received][:2] == [0x57, 0x58]
+
+
+def test_clear_error_flushes_buffers(ftc, port):
+    port.inject_rx(b"\x00\x01")
+    ftc.ClearError()
+    assert port.in_waiting == 0
