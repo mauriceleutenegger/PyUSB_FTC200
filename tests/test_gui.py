@@ -12,6 +12,11 @@ import moxtek_control
 from conftest import PORT
 
 
+class FakePortInfo:
+    def __init__(self, device, vid):
+        self.device, self.vid = device, vid
+
+
 @pytest.fixture
 def scheduled(monkeypatch):
     """Record (delay, callback) for every Tk `after` call instead of scheduling it."""
@@ -23,7 +28,8 @@ def scheduled(monkeypatch):
 
 @pytest.fixture
 def gui(ports, scheduled, monkeypatch):
-    monkeypatch.setattr(moxtek_control, "find_files", lambda d, p: iter([PORT]))
+    monkeypatch.setattr(moxtek_control.list_ports, "comports",
+                        lambda: [FakePortInfo(PORT, 0x0403)])
     try:
         root = tk.Tk()
     except tk.TclError as e:
@@ -48,6 +54,20 @@ def led(app, canvas, item):
 def test_guess_device(gui):
     assert gui.device == PORT
     assert gui.DeviceEntry.get() == PORT
+
+
+@pytest.mark.parametrize("ports_found, device, error", [
+    ([], "null", "Can't find device"),
+    ([("/dev/ttyUSB1", 0x0403), ("/dev/ttyUSB0", 0x0403)], "/dev/ttyUSB0",
+     "More than one device, using first one as guess"),
+    ([("/dev/ttyS0", None), ("COM4", 0x0403)], "COM4", "N/A"),  # non-USB port ignored
+])
+def test_guess_device_cases(gui, monkeypatch, ports_found, device, error):
+    monkeypatch.setattr(moxtek_control.list_ports, "comports",
+                        lambda: [FakePortInfo(d, v) for d, v in ports_found])
+    gui.device, gui.ErrorText = "null", "N/A"
+    gui.GuessDevice()
+    assert (gui.device, gui.ErrorText) == (device, error)
 
 
 def test_connect_shows_status(connected, sim):

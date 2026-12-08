@@ -27,3 +27,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `moxtek_control.py`: HV toggle called a non-existent method; several errors were never displayed.
 - `moxtek_control.py`: rejected or invalid setpoints were not reported in the GUI.
 - `FTC200.py`: setpoints with more than one decimal were truncated instead of rounded.
+- `moxtek_control.py`: device auto-detection only worked on macOS.

@@ -1,15 +1,13 @@
 import FTC200
 
 import tkinter as tk
-import os, fnmatch
+from serial.tools import list_ports
 
-def find_files(directory, pattern):
-    print (directory, pattern)
-    for root, dirs, files in os.walk(directory):
-        for basename in files:
-            if fnmatch.fnmatch(basename, pattern):
-                filename = os.path.join(root, basename)
-                yield filename
+# USB serial adapters currently attached (any OS), e.g.
+# /dev/cu.usbserial-XXXX on macOS, /dev/ttyUSB0 on Linux, COM3 on Windows
+def find_usb_serial_ports () :
+    return sorted (port.device for port in list_ports.comports ()
+                   if port.vid is not None)
 
 muchar = "\u03BC"
 # mu is in unicode : \u03BC
@@ -43,9 +41,8 @@ class moxtek_control_GUI (tk.Frame) :
                                sticky=tk.W)
         self.UpdateErrorText ()
 
-        # run a routine to guess device
-        # should give access to the arguments in a better way, hard code for now
-        self.GuessDevice ('/dev/', 'cu.usbserial-[0-9]*')
+        # guess the device: the attached USB serial adapter
+        self.GuessDevice ()
         print ("device = ", self.device)
         
         # buttons
@@ -207,10 +204,8 @@ class moxtek_control_GUI (tk.Frame) :
         self.MonitoredEmissionCurrentValue.grid (row=4, column=6)
         # need to make fields in the right places to display them
         
-    def GuessDevice (self, deviceDirectory, deviceRootName) :
-        devices = []
-        for filename in find_files (deviceDirectory, deviceRootName):
-            devices.append (filename)
+    def GuessDevice (self) :
+        devices = find_usb_serial_ports ()
         print ("devices : ", devices)
         if len (devices) == 1 :
             self.device = devices[0]
