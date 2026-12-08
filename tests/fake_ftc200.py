@@ -71,7 +71,8 @@ class SimulatedFTC200:
         # documentation this should be 3"), so the real unit returns an extra byte.
         # The manual's 3-byte reply is the alternative; to be confirmed on hardware.
         self.control_voltage_emission = (3, 0)
-        self.control_voltage_voltage = (3,)
+        # ASSUMPTION: 0x4C replies like 0x54 (2 data bytes), not as the manual says.
+        self.control_voltage_voltage = (4, 0)
 
         # Fault injection, applied to the next reply only (then cleared).
         self.next_status = 0           # non-zero device return status

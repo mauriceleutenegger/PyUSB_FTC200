@@ -126,6 +126,15 @@ def test_junk_before_start_byte_is_skipped(ftc, sim, port, monkeypatch):
     assert ftc.MaximumVoltage == 50
 
 
+def test_control_voltage_reply_as_documented_is_an_error(ftc, sim):
+    # If the controller replies with the manual's 3-byte format, the call
+    # must fail cleanly rather than decode garbage.
+    sim.control_voltage_voltage = (4,)
+    assert ftc.GetControlVoltageForVoltage() == 1
+    assert ftc.ControlVoltageForVoltageValue is None
+    assert ftc.GetMaximumVoltage() == 0  # and the next command still works
+
+
 def test_timeout_does_not_busy_wait(ftc, sim, port):
     sim.no_reply = True
     assert ftc.GetMinimumHV() == 1

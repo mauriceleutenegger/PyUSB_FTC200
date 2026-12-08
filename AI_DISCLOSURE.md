@@ -39,3 +39,4 @@ Claude wrote each item below, one commit each, with tests against the simulator.
 maintainer chose the scope (read-only commands and the context manager only); review of the
 commits is pending.
 - `FTC200.py`: `GetTubeTypePreset` (0x46).
+- `FTC200.py`: `GetControlVoltageForVoltage` (0x4C).

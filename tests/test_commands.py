@@ -25,6 +25,7 @@ GETTERS = [
     ("GetInterlockStatus", frame(0x59), "InterlockStatus", True),
     ("GetHighVoltageState", frame(0x5B), "HighVoltageState", False),
     ("GetTubeTypePreset", frame(0x46), "TubeTypePreset", 1),
+    ("GetControlVoltageForVoltage", frame(0x4C), "ControlVoltageForVoltageValue", 4),
 ]
 
 

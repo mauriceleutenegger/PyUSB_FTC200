@@ -45,7 +45,8 @@ class FTC200 :
         self.VoltageSetpoint = None # float
         self.MinimumEmissionCurrent = None # currents are all microamps
         self.MaximumEmissionCurrent = None
-        self.ControlVoltageValue = None
+        self.ControlVoltageValue = None # for emission current (0x54)
+        self.ControlVoltageForVoltageValue = None # for HV (0x4C)
         self.EmissionCurrentSetpointWhole = None
         self.EmissionCurrentSetpointDecimal = None
         self.EmissionCurrentSetpoint = None
@@ -228,8 +229,27 @@ class FTC200 :
         self.MaximumVoltage = self.data[4]
         return 0
 
-    # did not implement SetVoltageScaleFactor
-    # did not implement GetControlVoltageForVoltage
+    # SetVoltageScaleFactor is not implemented (changes stored calibration)
+
+    # HV counterpart of GetControlVoltageForEmissionCurrent. The manual
+    # gives a 3-byte reply (one value, 1-5), but the emission-current
+    # command 0x54 returns 4 bytes on real hardware, so the same is
+    # assumed here; data[5] is ignored. To be confirmed on hardware.
+    def GetControlVoltageForVoltage (self) :
+        commandbyte = 0x4C
+        nbytes_t = 1
+        nbytes_r = 4 # by analogy with 0x54; the documentation says 3
+        data = None
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        self.ControlVoltageForVoltageValue = self.data[4]
+        return 0
 
     # TODO
     # change argument to float (units are kV)
