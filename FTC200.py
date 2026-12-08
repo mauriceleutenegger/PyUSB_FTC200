@@ -78,7 +78,9 @@ class FTC200 :
         while (True) :
             if self.serial_connection.in_waiting > 0 :
                 byte = self.serial_connection.read (1)
-                data += byte
+                # discard anything before the start byte (resynchronise)
+                if data or byte[0] == 27 :
+                    data += byte
                 timeout = timeit.default_timer () + delay # reset clock
             if timeit.default_timer () > timeout :
                 if self.debug : print ("Reading timed out")
@@ -107,6 +109,8 @@ class FTC200 :
         if data :
             command += data
         command = PrepareCommand (command)
+        # drop stale bytes (e.g. a late reply to an earlier command)
+        self.serial_connection.reset_input_buffer ()
         self.serial_connection.write (command)
         stat = self.WaitToSendData ()
         if stat :

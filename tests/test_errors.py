@@ -49,7 +49,6 @@ def test_bad_start_byte_is_rejected(ftc, sim):
     assert ftc.MaximumVoltage is None
 
 
-@pytest.mark.xfail(strict=True, reason="no resync after stale bytes in the input buffer")
 def test_recovers_from_stale_bytes(ftc, sim, port):
     port.inject_rx(frame(0x48, 0, 99))  # e.g. a late reply to an earlier timeout
     assert ftc.GetMaximumVoltage() == 0
@@ -99,6 +98,18 @@ def test_disconnect_closes_port(ftc, port):
 
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
+def test_junk_before_start_byte_is_skipped(ftc, sim, port, monkeypatch):
+    # Bytes arriving after the input buffer is flushed, ahead of the reply.
+    real_write = port.write
+    def write_then_junk(data):
+        n = real_write(data)
+        port._rx[:0] = b"\x00\xff"
+        return n
+    monkeypatch.setattr(port, "write", write_then_junk)
+    assert ftc.GetMaximumVoltage() == 0
+    assert ftc.MaximumVoltage == 50
+
+
 def test_timeout_message_only_in_debug_mode(ftc, sim, capsys):
     sim.no_reply = True
     ftc.GetMinimumHV()

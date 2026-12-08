@@ -17,3 +17,4 @@ Claude wrote each fix below, one commit per fix, with matching test changes. The
 approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: timeouts raised `AttributeError` (undefined `debug` flag).
 - `FTC200.py`: replies failing validation (start byte, checksum, command echo) were decoded as valid.
+- `FTC200.py`: stale or stray bytes in the input buffer misaligned all later replies.
