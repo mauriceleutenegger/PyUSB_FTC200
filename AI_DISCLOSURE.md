@@ -19,3 +19,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: replies failing validation (start byte, checksum, command echo) were decoded as valid.
 - `FTC200.py`: stale or stray bytes in the input buffer misaligned all later replies.
 - `FTC200.py`: waiting for a reply busy-waited at 100% CPU.
+- `FTC200.py`: no way to close the port (`disconnect()` missing); `__del__` failed if the port never opened.

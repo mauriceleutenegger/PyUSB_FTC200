@@ -60,8 +60,16 @@ class FTC200 :
         return
         
     def __del__ (self) :
-        self.serial_connection.close ()
+        self.disconnect ()
         return
+
+    # close the serial port; safe to call more than once, and also if
+    # opening the port failed in __init__
+    def disconnect (self) :
+        connection = getattr (self, "serial_connection", None)
+        if connection is not None and connection.is_open :
+            connection.close ()
+        return 0
 
     def WaitToSendData (self, delay=0.2) :
         timeout = timeit.default_timer () + delay

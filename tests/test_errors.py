@@ -90,14 +90,12 @@ def test_update_status_polls_hv_and_interlock(ftc, sim):
     assert ftc.InterlockStatus is False
 
 
-@pytest.mark.xfail(strict=True, raises=AttributeError,
-                   reason="no disconnect() method")
 def test_disconnect_closes_port(ftc, port):
-    ftc.disconnect()
+    assert ftc.disconnect() == 0
     assert not port.is_open
+    assert ftc.disconnect() == 0  # second call is harmless
 
 
-@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
 def test_junk_before_start_byte_is_skipped(ftc, sim, port, monkeypatch):
     # Bytes arriving after the input buffer is flushed, ahead of the reply.
     real_write = port.write
@@ -135,13 +133,6 @@ def test_failed_open_raises(monkeypatch):
         FTC200.FTC200("/dev/none")
 
 
-@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
-@pytest.mark.xfail(strict=True, raises=AttributeError,
-                   reason="__del__ fails when the port never opened")
 def test_del_after_failed_open():
     half_built = FTC200.FTC200.__new__(FTC200.FTC200)  # __init__ raised before the port
-    try:
-        half_built.__del__()
-    finally:
-        # stop the garbage collector hitting the same error after the test
-        half_built.serial_connection = type("Closed", (), {"close": lambda self: None})()
+    half_built.__del__()
