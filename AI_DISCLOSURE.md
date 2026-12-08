@@ -29,3 +29,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: setpoints with more than one decimal were truncated instead of rounded.
 - `moxtek_control.py`: device auto-detection only worked on macOS.
 - `moxtek_control.py`: HV indicator showed green for HV on; now red = on, green = off, grey = unknown.
+- `FTC200.py`: added `ClearRemoteStatus` (command 0x5E), needed to release the front panel on disconnect.

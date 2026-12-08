@@ -152,6 +152,19 @@ def test_hv_state_follows_device_echo(ftc, sim):
     assert ftc.HighVoltageState is False
 
 
+def test_clear_remote_status(ftc, sim):
+    ftc.GetHighVoltageState()
+    assert sim.remote is True
+    assert ftc.ClearRemoteStatus() == 0
+    assert sim.received[-1] == frame(0x5E)
+    assert sim.remote is False
+
+
+def test_clear_remote_status_error(ftc, sim):
+    sim.next_status = 1
+    assert ftc.ClearRemoteStatus() == 1
+
+
 def test_update_status_full_reads_everything(ftc, sim):
     ftc.UpdateStatusFull()
     assert [r[1] for r in sim.received] == [0x43, 0x44, 0x48, 0x4A, 0x4E, 0x50, 0x52,

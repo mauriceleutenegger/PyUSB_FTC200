@@ -482,7 +482,23 @@ class FTC200 :
     # did not implement SetHighVoltageRestoreOnPowerUp
     # did not implement GetHighVoltageRestoreOnPowerUp 
 
-    # did not implement ClearRemoteStatus
+    # return the controller from remote to local mode, re-enabling the
+    # front-panel encoder and X-ray button (they are ignored while the
+    # controller is being commanded over RS-232)
+    def ClearRemoteStatus (self) :
+        commandbyte = 0x5E
+        nbytes_t = 1
+        nbytes_r = 2
+        data = None
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        return 0
 
     # did not implement WriteEEProm
     # did not implement ReadEEProm
