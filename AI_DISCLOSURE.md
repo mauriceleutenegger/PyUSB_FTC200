@@ -14,8 +14,7 @@ did and what the maintainer reviewed. Code not listed here was written by the ma
 
 ## 2026-12-08: Bug fixes from the audit
 Claude wrote each fix below, one commit per fix, with matching test changes. The maintainer
-approved the proposed fixes in advance and reviewed the commits. The last entry (interlock
-indicator) was requested by the maintainer after that review.
+approved the proposed fixes in advance and reviewed all the commits.
 - `FTC200.py`: timeouts raised `AttributeError` (undefined `debug` flag).
 - `FTC200.py`: replies failing validation (start byte, checksum, command echo) were decoded as valid.
 - `FTC200.py`: stale or stray bytes in the input buffer misaligned all later replies.
@@ -34,3 +33,9 @@ indicator) was requested by the maintainer after that review.
 - `moxtek_control.py`: Disconnect/Quit/window close now turn HV off, return the controller to local control and close the port (Disconnect previously crashed; Quit left HV on).
 - `tests/test_hardware.py`: fixture uses the new debug flag, `ClearRemoteStatus` and `disconnect`.
 - `moxtek_control.py`: interlock indicator now grey when not connected (was the last known colour).
+
+## 2026-12-08: Read-only queries and context manager
+Claude wrote each item below, one commit each, with tests against the simulator. The
+maintainer chose the scope (read-only commands and the context manager only); review of the
+commits is pending.
+- `FTC200.py`: `GetTubeTypePreset` (0x46).

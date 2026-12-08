@@ -58,3 +58,9 @@ def test_control_voltage_reply_length(hw, command):
     print("0x%02X reply: %s" % (command, reply.hex(" ")))
     assert reply[:2] == bytes([0x1B, command])
     assert len(reply) == reply[2] + 3
+
+
+def test_tube_type_preset(hw):
+    assert hw.GetTubeTypePreset() == 0
+    print("tube type preset", hw.TubeTypePreset)
+    assert 1 <= hw.TubeTypePreset <= 8

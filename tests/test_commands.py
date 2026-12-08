@@ -24,6 +24,7 @@ GETTERS = [
     ("GetEmissionCurrentSetpoint", frame(0x56), "EmissionCurrentSetpoint", 123.4),
     ("GetInterlockStatus", frame(0x59), "InterlockStatus", True),
     ("GetHighVoltageState", frame(0x5B), "HighVoltageState", False),
+    ("GetTubeTypePreset", frame(0x46), "TubeTypePreset", 1),
 ]
 
 
@@ -82,6 +83,12 @@ def test_monitored_values_hv_on(ftc, sim):
     assert (ftc.MonitoredEmissionCurrentWhole,
             ftc.MonitoredEmissionCurrentDecimal) == (256, 9)
     assert ftc.MonitoredEmissionCurrent == pytest.approx(256.9)
+
+
+def test_tube_type_preset(ftc, sim):
+    sim.tube_preset = 7
+    assert ftc.GetTubeTypePreset() == 0
+    assert ftc.TubeTypePreset == 7
 
 
 def test_interlock_open(ftc, sim):

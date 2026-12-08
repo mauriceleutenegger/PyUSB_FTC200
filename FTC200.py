@@ -36,6 +36,7 @@ class FTC200 :
         # status data:
         self.SerialNumber = None
         self.FirmwareVersion = None
+        self.TubeTypePreset = None # 1-8
         # not sure why sometimes they use HV and sometimes voltage
         self.MinimumHV = None # this is in kV
         self.MaximumVoltage = None # I think this is also kV
@@ -172,8 +173,24 @@ class FTC200 :
         self.FirmwareVersion = self.data[4:8].decode ()
         return 0
 
-    # did not implement SetTubeTypePreset
-    # did not implement GetTubeTypePreset
+    # SetTubeTypePreset is not implemented (changes stored calibration)
+
+    # which of the 8 stored power-supply scaling presets is active
+    def GetTubeTypePreset (self) :
+        commandbyte = 0x46
+        nbytes_t = 1
+        nbytes_r = 3
+        data = None
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        self.TubeTypePreset = self.data[4] # 1-8
+        return 0
 
     # did not implement SetMinimumHV
     
