@@ -77,3 +77,9 @@ def test_read_eeprom(hw):
         assert hw.ReadEEProm(address) == 0
         values.append(hw.EEPromData)
     print("EEPROM 0x00-0x0F:", bytes(values).hex(" "))
+
+
+def test_ps_input_voltage(hw):
+    assert hw.GetPSInputVoltage() == 0
+    print("PS input voltage:", hw.PSInputVoltage, "V")
+    assert 7 <= hw.PSInputVoltage <= 14

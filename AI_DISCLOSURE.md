@@ -42,3 +42,4 @@ commits is pending.
 - `FTC200.py`: `GetControlVoltageForVoltage` (0x4C).
 - `FTC200.py`: `GetHighVoltageRestoreOnPowerUp` (0x5D).
 - `FTC200.py`: `ReadEEProm` (0x61).
+- `FTC200.py`: `GetPSInputVoltage` (0x63).

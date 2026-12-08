@@ -61,6 +61,7 @@ class FTC200 :
         self.HighVoltageRestoreOnPowerUp = None # True = HV comes back on
         self.EEPromAddress = None # last address read with ReadEEProm
         self.EEPromData = None # byte read from that address
+        self.PSInputVoltage = None # V, 7-14
         return
         
     def __del__ (self) :
@@ -586,8 +587,25 @@ class FTC200 :
         self.EEPromData = self.data[5]
         return 0
 
-    # did not implement SetPSInputVoltage
-    # did not implement GetPSInputVoltage
+    # SetPSInputVoltage is not implemented (too high a value can damage
+    # the HV power supply)
+
+    # supply voltage the controller provides to the HV power supply (V)
+    def GetPSInputVoltage (self) :
+        commandbyte = 0x63
+        nbytes_t = 1
+        nbytes_r = 3
+        data = None
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        self.PSInputVoltage = self.data[4] # V, 7-14
+        return 0
 
     
     # read all status values; returns 0, or the first non-zero status

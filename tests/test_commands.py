@@ -27,6 +27,7 @@ GETTERS = [
     ("GetTubeTypePreset", frame(0x46), "TubeTypePreset", 1),
     ("GetControlVoltageForVoltage", frame(0x4C), "ControlVoltageForVoltageValue", 4),
     ("GetHighVoltageRestoreOnPowerUp", frame(0x5D), "HighVoltageRestoreOnPowerUp", False),
+    ("GetPSInputVoltage", frame(0x63), "PSInputVoltage", 12),
 ]
 
 
