@@ -64,3 +64,8 @@ def test_tube_type_preset(hw):
     assert hw.GetTubeTypePreset() == 0
     print("tube type preset", hw.TubeTypePreset)
     assert 1 <= hw.TubeTypePreset <= 8
+
+
+def test_hv_restore_on_power_up(hw):
+    assert hw.GetHighVoltageRestoreOnPowerUp() == 0
+    print("HV restore on power up:", hw.HighVoltageRestoreOnPowerUp)

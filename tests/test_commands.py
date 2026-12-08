@@ -26,6 +26,7 @@ GETTERS = [
     ("GetHighVoltageState", frame(0x5B), "HighVoltageState", False),
     ("GetTubeTypePreset", frame(0x46), "TubeTypePreset", 1),
     ("GetControlVoltageForVoltage", frame(0x4C), "ControlVoltageForVoltageValue", 4),
+    ("GetHighVoltageRestoreOnPowerUp", frame(0x5D), "HighVoltageRestoreOnPowerUp", False),
 ]
 
 
@@ -90,6 +91,12 @@ def test_tube_type_preset(ftc, sim):
     sim.tube_preset = 7
     assert ftc.GetTubeTypePreset() == 0
     assert ftc.TubeTypePreset == 7
+
+
+def test_hv_restore_on_power_up_enabled(ftc, sim):
+    sim.hv_restore = True
+    assert ftc.GetHighVoltageRestoreOnPowerUp() == 0
+    assert ftc.HighVoltageRestoreOnPowerUp is True
 
 
 def test_interlock_open(ftc, sim):

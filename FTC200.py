@@ -58,6 +58,7 @@ class FTC200 :
         self.MonitoredEmissionCurrentDecimal = None
         self.InterlockStatus = None
         self.HighVoltageState = None
+        self.HighVoltageRestoreOnPowerUp = None # True = HV comes back on
         return
         
     def __del__ (self) :
@@ -516,8 +517,25 @@ class FTC200 :
         return 0
 
 
-    # did not implement SetHighVoltageRestoreOnPowerUp
-    # did not implement GetHighVoltageRestoreOnPowerUp 
+    # SetHighVoltageRestoreOnPowerUp is not implemented (safety: it would
+    # let HV come on by itself after a power cycle)
+
+    # whether the controller turns HV back on by itself at power-up
+    def GetHighVoltageRestoreOnPowerUp (self) :
+        commandbyte = 0x5D
+        nbytes_t = 1
+        nbytes_r = 3
+        data = None
+        stat = self.SendCommandAndGetReply \
+               (commandbyte, nbytes_t, data, nbytes_r)
+        if stat :
+            return stat
+        commandstat = self.data[3]
+        if commandstat :
+            print ("FTC200 status error")
+            return commandstat
+        self.HighVoltageRestoreOnPowerUp = bool (self.data[4]) # True = on
+        return 0
 
     # return the controller from remote to local mode, re-enabling the
     # front-panel encoder and X-ray button (they are ignored while the

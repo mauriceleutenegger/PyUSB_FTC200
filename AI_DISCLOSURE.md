@@ -40,3 +40,4 @@ maintainer chose the scope (read-only commands and the context manager only); re
 commits is pending.
 - `FTC200.py`: `GetTubeTypePreset` (0x46).
 - `FTC200.py`: `GetControlVoltageForVoltage` (0x4C).
+- `FTC200.py`: `GetHighVoltageRestoreOnPowerUp` (0x5D).
