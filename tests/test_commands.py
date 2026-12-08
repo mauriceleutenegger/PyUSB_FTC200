@@ -22,12 +22,12 @@ GETTERS = [
     ("GetVoltageSetpoint", frame(0x4E), "VoltageSetpoint", 25.3),
     ("GetMinimumEmissionCurrent", frame(0x50), "MinimumEmissionCurrent", 0),
     ("GetMaximumEmissionCurrent", frame(0x52), "MaximumEmissionCurrent", 200),
-    ("GetControlVoltageForEmissionCurrent", frame(0x54), "ControlVoltageValue", 3),
+    ("GetControlVoltageForEmissionCurrent", frame(0x54), "ControlVoltageValue", 500),
     ("GetEmissionCurrentSetpoint", frame(0x56), "EmissionCurrentSetpoint", 123.4),
     ("GetInterlockStatus", frame(0x59), "InterlockStatus", True),
     ("GetHighVoltageState", frame(0x5B), "HighVoltageState", False),
     ("GetTubeTypePreset", frame(0x46), "TubeTypePreset", 1),
-    ("GetControlVoltageForVoltage", frame(0x4C), "ControlVoltageForVoltageValue", 4),
+    ("GetControlVoltageForVoltage", frame(0x4C), "ControlVoltageForVoltageValue", 125),
     ("GetHighVoltageRestoreOnPowerUp", frame(0x5D), "HighVoltageRestoreOnPowerUp", False),
     ("GetPSInputVoltage", frame(0x63), "PSInputVoltage", 12),
 ]
@@ -45,6 +45,22 @@ def test_get_commands_are_four_bytes():
     # Every Get sends NUM_BYTES = 1 (checksum only): ESC, cmd, 0x01, chk.
     for _, request, _, _ in GETTERS:
         assert len(request) == 4 and request[2] == 1
+
+
+def test_scale_factors_are_two_bytes(ftc, sim):
+    # Seen on hardware: 0x4C -> 00 7D, 0x54 -> 01 F4 (units of 0.1 kV/V, 0.1 uA/V)
+    assert ftc.GetControlVoltageForVoltage() == 0
+    assert ftc.GetControlVoltageForEmissionCurrent() == 0
+    assert ftc.VoltageScaleFactor == pytest.approx(12.5)
+    assert ftc.EmissionCurrentScaleFactor == pytest.approx(50.0)
+
+
+def test_scale_factors_in_status(ftc, capsys):
+    ftc.UpdateStatusFull()
+    ftc.PrintStatus()
+    out = capsys.readouterr().out
+    assert "Voltage scale factor:\t12.5 kV/V" in out
+    assert "Emission current scale factor:\t50.0 uA/V" in out
 
 
 def test_voltage_setpoint_parts(ftc, sim):
@@ -207,7 +223,7 @@ def test_clear_remote_status_error(ftc, sim):
 
 def test_update_status_full_reads_everything(ftc, sim):
     ftc.UpdateStatusFull()
-    assert [r[1] for r in sim.received] == [0x43, 0x44, 0x48, 0x4A, 0x4E, 0x50, 0x52,
+    assert [r[1] for r in sim.received] == [0x43, 0x44, 0x48, 0x4A, 0x4C, 0x4E, 0x50, 0x52,
                                              0x54, 0x56, 0x57, 0x58, 0x59, 0x5B]
     ftc.PrintStatus()  # all values present, must not raise
 

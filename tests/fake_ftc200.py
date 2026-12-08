@@ -54,8 +54,10 @@ class SimulatedFTC200:
         self.tube_preset = 1
         self.minimum_hv = 10               # kV
         self.maximum_voltage = 50          # kV
-        self.voltage_scale = (0x00, 0x64)
-        self.emission_scale = (0x00, 0x28)
+        # Scale factors (hi, lo) in units of 0.1 kV/V and 0.1 uA/V, as read
+        # from a real unit: 12.5 kV/V and 50.0 uA/V. Returned by 0x4C / 0x54.
+        self.voltage_scale = (0x00, 0x7D)
+        self.emission_scale = (0x01, 0xF4)
         self.voltage_setpoint = (25, 3)    # 25.3 kV
         self.minimum_emission_current = 0  # uA
         self.maximum_emission_current = 200
@@ -66,13 +68,6 @@ class SimulatedFTC200:
         self.remote = False
         self.ps_input_voltage = 12
         self.eeprom = bytearray(256)
-
-        # HARDWARE: FTC200.py:289 reads a 4-byte reply for 0x54 ("according to the
-        # documentation this should be 3"), so the real unit returns an extra byte.
-        # The manual's 3-byte reply is the alternative; to be confirmed on hardware.
-        self.control_voltage_emission = (3, 0)
-        # ASSUMPTION: 0x4C replies like 0x54 (2 data bytes), not as the manual says.
-        self.control_voltage_voltage = (4, 0)
 
         # Fault injection, applied to the next reply only (then cleared).
         self.next_status = 0           # non-zero device return status
@@ -153,7 +148,7 @@ class SimulatedFTC200:
             self.voltage_scale = tuple(d)
             return bytes(self.voltage_scale)
         if c == 0x4C:
-            return bytes(self.control_voltage_voltage)
+            return bytes(self.voltage_scale)  # manual: 1 byte; hardware: 2
         if c == 0x4D:
             self.voltage_setpoint = tuple(d)
         if c in (0x4D, 0x4E):
@@ -170,7 +165,7 @@ class SimulatedFTC200:
             self.emission_scale = tuple(d)
             return bytes(self.emission_scale)
         if c == 0x54:
-            return bytes(self.control_voltage_emission)
+            return bytes(self.emission_scale)  # manual: 1 byte; hardware: 2
         if c == 0x55:
             self.emission_setpoint = ((d[0] << 8) | d[1], d[2])
         if c in (0x55, 0x56):

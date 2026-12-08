@@ -53,11 +53,23 @@ def test_full_status_read(hw):
 
 @pytest.mark.parametrize("command", [0x4C, 0x54])
 def test_control_voltage_reply_length(hw, command):
-    """The manual says NUM_BYTES = 3, FTC200.py expects 4 for 0x54. Record what arrives."""
+    """The manual says NUM_BYTES = 3; the controller sends 4 (a 2-byte scale factor)."""
     reply = raw_query(hw, command)
     print("0x%02X reply: %s" % (command, reply.hex(" ")))
     assert reply[:2] == bytes([0x1B, command])
-    assert len(reply) == reply[2] + 3
+    assert reply[2] == 4
+    assert len(reply) == 7
+
+
+def test_scale_factors(hw):
+    assert hw.GetControlVoltageForVoltage() == 0
+    assert hw.GetControlVoltageForEmissionCurrent() == 0
+    print("scale factors: %.1f kV/V, %.1f uA/V"
+          % (hw.VoltageScaleFactor, hw.EmissionCurrentScaleFactor))
+    # full scale (maximum limits) must be reachable within the 0-5 V control range
+    hw.UpdateStatusFull()
+    assert hw.MaximumVoltage / hw.VoltageScaleFactor <= 5
+    assert hw.MaximumEmissionCurrent / hw.EmissionCurrentScaleFactor <= 5
 
 
 def test_tube_type_preset(hw):

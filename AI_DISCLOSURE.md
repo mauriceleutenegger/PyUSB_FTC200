@@ -44,3 +44,4 @@ commits is pending.
 - `FTC200.py`: `ReadEEProm` (0x61).
 - `FTC200.py`: `GetPSInputVoltage` (0x63).
 - `FTC200.py`: context-manager support (`with FTC200(port) as ftc:`).
+- `FTC200.py`: 0x4C/0x54 replies decoded as a 2-byte scale factor, as observed on hardware; new `VoltageScaleFactor` and `EmissionCurrentScaleFactor` attributes, shown in the status print-out. The maintainer confirmed the interpretation and ran the hardware session.

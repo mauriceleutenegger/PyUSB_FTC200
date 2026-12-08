@@ -45,8 +45,12 @@ class FTC200 :
         self.VoltageSetpoint = None # float
         self.MinimumEmissionCurrent = None # currents are all microamps
         self.MaximumEmissionCurrent = None
-        self.ControlVoltageValue = None # for emission current (0x54)
-        self.ControlVoltageForVoltageValue = None # for HV (0x4C)
+        # scale factors from 0x4C / 0x54: raw 16-bit value in units of 0.1,
+        # and the same value in kV/V and uA/V
+        self.ControlVoltageValue = None # emission current, raw (0x54)
+        self.ControlVoltageForVoltageValue = None # HV, raw (0x4C)
+        self.VoltageScaleFactor = None # kV/V
+        self.EmissionCurrentScaleFactor = None # uA/V
         self.EmissionCurrentSetpointWhole = None
         self.EmissionCurrentSetpointDecimal = None
         self.EmissionCurrentSetpoint = None
@@ -245,10 +249,9 @@ class FTC200 :
 
     # SetVoltageScaleFactor is not implemented (changes stored calibration)
 
-    # HV counterpart of GetControlVoltageForEmissionCurrent. The manual
-    # gives a 3-byte reply (one value, 1-5), but the emission-current
-    # command 0x54 returns 4 bytes on real hardware, so the same is
-    # assumed here; data[5] is ignored. To be confirmed on hardware.
+    # The manual gives a 3-byte reply (one value, 1-5). The controller
+    # actually returns 4 bytes: the voltage scale factor as a high and a
+    # low byte, in units of 0.1 kV/V (the format of the set command 0x4B).
     def GetControlVoltageForVoltage (self) :
         commandbyte = 0x4C
         nbytes_t = 1
@@ -262,7 +265,9 @@ class FTC200 :
         if commandstat :
             print ("FTC200 status error")
             return commandstat
-        self.ControlVoltageForVoltageValue = self.data[4]
+        self.ControlVoltageForVoltageValue = \
+            (self.data[4] << 8) | self.data[5]
+        self.VoltageScaleFactor = self.ControlVoltageForVoltageValue / 10.
         return 0
 
     # TODO
@@ -360,10 +365,14 @@ class FTC200 :
         return 0
     
     # did not implement SetEmissionCurrentScaleFactor
+
+    # The manual gives a 3-byte reply (one value, 1-5). The controller
+    # actually returns 4 bytes: the emission current scale factor as a high
+    # and a low byte, in units of 0.1 uA/V (the format of the set command 0x53).
     def GetControlVoltageForEmissionCurrent (self) :
         commandbyte = 0x54
         nbytes_t = 1
-        nbytes_r = 4 # according to the documentation this should be 3
+        nbytes_r = 4 # the documentation says 3
         data = None
         stat = self.SendCommandAndGetReply \
                (commandbyte, nbytes_t, data, nbytes_r)
@@ -373,9 +382,8 @@ class FTC200 :
         if commandstat :
             print ("FTC200 status error")
             return commandstat
-        self.ControlVoltageValue = self.data[4] # should be between 1-5
-        # there is an undocumented value in data[5];
-        # I'm not sure what it is
+        self.ControlVoltageValue = (self.data[4] << 8) | self.data[5]
+        self.EmissionCurrentScaleFactor = self.ControlVoltageValue / 10.
         return 0  
 
     # TODO
@@ -625,6 +633,7 @@ class FTC200 :
                              self.GetFirmwareVersion,
                              self.GetMinimumHV,
                              self.GetMaximumVoltage,
+                             self.GetControlVoltageForVoltage,
                              self.GetVoltageSetpoint,
                              self.GetMinimumEmissionCurrent,
                              self.GetMaximumEmissionCurrent,
@@ -668,7 +677,10 @@ class FTC200 :
             (self.MinimumEmissionCurrent))
         print ("MaximumEmissionCurrent:\t{}".format \
                (self.MaximumEmissionCurrent))
-        print ("Control voltage value:\t{}".format (self.ControlVoltageValue))
+        print ("Voltage scale factor:\t{} kV/V".format \
+               (tenths (self.VoltageScaleFactor)))
+        print ("Emission current scale factor:\t{} uA/V".format \
+               (tenths (self.EmissionCurrentScaleFactor)))
         print ("Voltage setpoint:\t{} kV".format (tenths (self.VoltageSetpoint)))
         print ("Emission current setpoint:\t{} uA".format \
                (tenths (self.EmissionCurrentSetpoint)))
