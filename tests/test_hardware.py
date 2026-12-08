@@ -2,6 +2,8 @@
 
 Skipped unless pytest is run with --ftc200-port=<device>. Nothing in this file may
 send a Set command, change HV state, or write EEPROM / serial number / presets.
+The only non-query command is Clear Remote Status (0x5E) at teardown, which
+returns the controller to front-panel control.
 See the hardware rules in the project notes before adding anything here.
 """
 import time
@@ -19,10 +21,10 @@ READ_ONLY = {0x43, 0x44, 0x46, 0x48, 0x4A, 0x4C, 0x4E, 0x50, 0x52, 0x54, 0x56,
 
 @pytest.fixture(scope="module")
 def hw(request):
-    ftc = FTC200.FTC200(request.config.getoption("--ftc200-port"))
-    ftc.debug = False  # so a timeout returns 1 on library versions lacking this attribute
+    ftc = FTC200.FTC200(request.config.getoption("--ftc200-port"), debug=True)
     yield ftc
-    ftc.serial_connection.close()
+    ftc.ClearRemoteStatus()  # hand control back to the front panel
+    ftc.disconnect()
 
 
 def raw_query(ftc, command, wait=0.5):

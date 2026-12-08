@@ -27,5 +27,5 @@ and the marker must be removed in the same change.
     pytest --ftc200-port=/dev/cu.usbserial-XXXX -m hardware -s
 
 These send **read-only** commands only: no Set commands, no HV changes, no EEPROM writes. The
-controller switches to remote mode while they run (press the encoder button afterwards to
-return to local mode).
+controller switches to remote mode while they run. At the end they send Clear Remote Status
+(0x5E), which hands control back to the front panel and changes nothing else.

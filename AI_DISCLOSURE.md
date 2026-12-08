@@ -31,3 +31,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `moxtek_control.py`: HV indicator showed green for HV on; now red = on, green = off, grey = unknown.
 - `FTC200.py`: added `ClearRemoteStatus` (command 0x5E), needed to release the front panel on disconnect.
 - `moxtek_control.py`: Disconnect/Quit/window close now turn HV off, return the controller to local control and close the port (Disconnect previously crashed; Quit left HV on).
+- `tests/test_hardware.py`: fixture uses the new debug flag, `ClearRemoteStatus` and `disconnect`.
