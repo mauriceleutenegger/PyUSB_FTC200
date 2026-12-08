@@ -492,29 +492,45 @@ class FTC200 :
     # did not implement GetPSInputVoltage
 
     
+    # read all status values; returns 0, or the first non-zero status
+    # (the remaining values are still read after a failure)
     def UpdateStatusFull (self) :
-        self.GetSerialNumber ()
-        self.GetFirmwareVersion ()
-        self.GetMinimumHV ()
-        self.GetMaximumVoltage ()
-        self.GetVoltageSetpoint ()
-        self.GetMinimumEmissionCurrent ()
-        self.GetMaximumEmissionCurrent ()
-        self.GetControlVoltageForEmissionCurrent ()
-        self.GetEmissionCurrentSetpoint ()
-        self.GetMonitoredVoltage ()
-        self.GetMonitoredEmissionCurrent ()
-        self.GetInterlockStatus ()
-        self.GetHighVoltageState ()
-        return
+        return self.RunAll ([self.GetSerialNumber,
+                             self.GetFirmwareVersion,
+                             self.GetMinimumHV,
+                             self.GetMaximumVoltage,
+                             self.GetVoltageSetpoint,
+                             self.GetMinimumEmissionCurrent,
+                             self.GetMaximumEmissionCurrent,
+                             self.GetControlVoltageForEmissionCurrent,
+                             self.GetEmissionCurrentSetpoint,
+                             self.GetMonitoredVoltage,
+                             self.GetMonitoredEmissionCurrent,
+                             self.GetInterlockStatus,
+                             self.GetHighVoltageState])
 
+    # read the frequently changing values; same return convention
     def UpdateStatus (self) :
-        self.GetMonitoredVoltage ()
-        self.GetMonitoredEmissionCurrent ()
-        return
+        return self.RunAll ([self.GetMonitoredVoltage,
+                             self.GetMonitoredEmissionCurrent])
 
-    # print status to command line for diagnostic purposes
+    def RunAll (self, methods) :
+        first_error = 0
+        for method in methods :
+            stat = method ()
+            if stat and not first_error :
+                first_error = stat
+        return first_error
+
+    # print status to command line for diagnostic purposes;
+    # values not yet read are shown as "unknown"
     def PrintStatus (self) :
+        def tenths (value) :
+            return "unknown" if value is None else "{:.1f}".format (value)
+        def state (value, true_text, false_text) :
+            if value is None :
+                return "unknown"
+            return true_text if value else false_text
         print ("Serial number:\t{}".format (self.SerialNumber))
         print ("Firmware version:\t{}".format (self.FirmwareVersion))
         print ("Minimum HV:\t{} kV".format (self.MinimumHV))
@@ -524,16 +540,17 @@ class FTC200 :
         print ("MaximumEmissionCurrent:\t{}".format \
                (self.MaximumEmissionCurrent))
         print ("Control voltage value:\t{}".format (self.ControlVoltageValue))
-        print ("Voltage setpoint:\t{:.1f} kV".format (self.VoltageSetpoint))
-        print ("Emission current setpoint:\t{:.1f} uA".format \
-               (self.EmissionCurrentSetpoint))
-        print ("Monitored voltage:\t{:.1f} kV".format (self.MonitoredVoltage))
-        print ("Monitored emission current:\t{:.1f} uA".format \
-               (self.MonitoredEmissionCurrent))
-        istat = "closed" if self.InterlockStatus else "open"
-        print ("Interlock status:\t{}".format (istat))
-        hvstat = "on" if self.HighVoltageState else "off"
-        print ("High voltage state:\t{}".format (hvstat))
+        print ("Voltage setpoint:\t{} kV".format (tenths (self.VoltageSetpoint)))
+        print ("Emission current setpoint:\t{} uA".format \
+               (tenths (self.EmissionCurrentSetpoint)))
+        print ("Monitored voltage:\t{} kV".format \
+               (tenths (self.MonitoredVoltage)))
+        print ("Monitored emission current:\t{} uA".format \
+               (tenths (self.MonitoredEmissionCurrent)))
+        print ("Interlock status:\t{}".format \
+               (state (self.InterlockStatus, "closed", "open")))
+        print ("High voltage state:\t{}".format \
+               (state (self.HighVoltageState, "on", "off")))
         return
 
     def ClearError (self) :

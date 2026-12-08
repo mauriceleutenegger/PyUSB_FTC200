@@ -76,16 +76,27 @@ def test_set_voltage_when_limit_read_fails(ftc, sim):
     assert [r[1] for r in sim.received] == [0x4A]  # no 0x4D sent
 
 
-@pytest.mark.xfail(strict=True, reason="UpdateStatusFull ignores errors")
 def test_update_status_full_reports_failure(ftc, sim):
     sim.next_status = 3  # first command (GetSerialNumber) fails
-    assert ftc.UpdateStatusFull()
+    assert ftc.UpdateStatusFull() == 3
+    assert ftc.SerialNumber is None
+    assert ftc.MaximumVoltage == 50  # later reads still happen
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError,
-                   reason="PrintStatus fails on values never read")
-def test_print_status_before_any_read(ftc):
+def test_update_status_full_success(ftc):
+    assert ftc.UpdateStatusFull() == 0
+
+
+def test_update_status_reports_failure(ftc, sim):
+    sim.no_reply = True
+    assert ftc.UpdateStatus() == 1
+
+
+def test_print_status_before_any_read(ftc, capsys):
     ftc.PrintStatus()
+    out = capsys.readouterr().out
+    assert "Interlock status:\tunknown" in out
+    assert "Voltage setpoint:\tunknown kV" in out
 
 
 @pytest.mark.xfail(strict=True, reason="UpdateStatus does not poll HV state or interlock")

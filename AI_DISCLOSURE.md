@@ -21,3 +21,4 @@ approved the proposed fixes in advance; review of the commits is pending.
 - `FTC200.py`: waiting for a reply busy-waited at 100% CPU.
 - `FTC200.py`: no way to close the port (`disconnect()` missing); `__del__` failed if the port never opened.
 - `FTC200.py`: setpoint range checks raised `TypeError` if the limits had not been read yet.
+- `FTC200.py`: `UpdateStatusFull`/`UpdateStatus` ignored errors; `PrintStatus` failed on values not yet read.
