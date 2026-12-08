@@ -55,17 +55,25 @@ def test_recovers_from_stale_bytes(ftc, sim, port):
     assert ftc.MaximumVoltage == 50
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError,
-                   reason="range check uses limits that are still None")
 def test_set_voltage_before_limits_read(ftc, sim):
     assert ftc.SetVoltageSetpoint(20.0) == 0
     assert sim.voltage_setpoint == (20, 0)
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError,
-                   reason="range check uses limits that are still None")
 def test_set_emission_before_limits_read(ftc, sim):
     assert ftc.SetEmissionCurrentSetpoint(20.0) == 0
+    assert sim.emission_setpoint == (20, 0)
+
+
+def test_set_voltage_out_of_range_before_limits_read(ftc, sim):
+    assert ftc.SetVoltageSetpoint(60.0) == 1
+    assert sim.voltage_setpoint == (25, 3)
+
+
+def test_set_voltage_when_limit_read_fails(ftc, sim):
+    sim.next_status = 4
+    assert ftc.SetVoltageSetpoint(20.0) == 4
+    assert [r[1] for r in sim.received] == [0x4A]  # no 0x4D sent
 
 
 @pytest.mark.xfail(strict=True, reason="UpdateStatusFull ignores errors")

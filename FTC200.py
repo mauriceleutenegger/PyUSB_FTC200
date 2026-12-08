@@ -219,6 +219,15 @@ class FTC200 :
     # change argument to float (units are kV)
     # add check for argument range
     def SetVoltageSetpoint (self, voltage) :
+        # read the limits from the controller if not yet known
+        if self.MaximumVoltage is None :
+            stat = self.GetMaximumVoltage ()
+            if stat :
+                return stat
+        if self.MinimumHV is None :
+            stat = self.GetMinimumHV ()
+            if stat :
+                return stat
         if voltage > self.MaximumVoltage :
             print ("Requested voltage exceeds maximum allowed.")
             return 1
@@ -323,6 +332,15 @@ class FTC200 :
     # use float argument
     # check argument value
     def SetEmissionCurrentSetpoint (self, current) :
+        # read the limits from the controller if not yet known
+        if self.MaximumEmissionCurrent is None :
+            stat = self.GetMaximumEmissionCurrent ()
+            if stat :
+                return stat
+        if self.MinimumEmissionCurrent is None :
+            stat = self.GetMinimumEmissionCurrent ()
+            if stat :
+                return stat
         if current > self.MaximumEmissionCurrent :
             print ("Requested current exceeds maximum allowed.")
             return 1
