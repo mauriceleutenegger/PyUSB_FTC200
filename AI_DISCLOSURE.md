@@ -48,4 +48,4 @@ reviewed and approved all commits in this section.
 
 ## 2026-12-08: Docstrings
 - `FTC200.py`: Claude wrote module, class and method docstrings giving units (kV, uA), ranges and the return-code convention, and replaced outdated comments. The maintainer reviewed and approved it.
-- `FTC200.py`: Claude made `PrintStatus` show units for the limits, use consistent labels ("Maximum HV", "Minimum emission current"), show "unknown" for any value not yet read, and keep lines within 79 characters. Review pending.
+- `FTC200.py`: Claude made `PrintStatus` show units for the limits, use consistent labels ("Maximum HV", "Minimum emission current"), show "unknown" for any value not yet read, and keep lines within 79 characters. The maintainer reviewed and approved it.
