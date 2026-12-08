@@ -25,7 +25,8 @@ def SplitToWholeDecimal (number) :
 
 class FTC200 :
 
-    def __init__ (self, device_path) :
+    def __init__ (self, device_path, debug=False) :
+        self.debug = debug # print timeout diagnostics
         self.device_path = device_path
         self.baudrate = 9600
         self.serial_connection = serial.Serial \
@@ -80,7 +81,7 @@ class FTC200 :
                 data += byte
                 timeout = timeit.default_timer () + delay # reset clock
             if timeit.default_timer () > timeout :
-                if self.debug : print ("Writing timed out")
+                if self.debug : print ("Reading timed out")
                 return 1 # failure
             if len (data) == nbytes_r + 3 :
                 self.data = data

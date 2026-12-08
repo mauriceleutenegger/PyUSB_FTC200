@@ -106,13 +106,22 @@ def test_single_polling_loop(gui, scheduled):
     assert len(loops) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="polling stops after a comms error")
-def test_polling_survives_comms_error(connected, sim, scheduled):
+def test_polling_survives_comms_timeout(connected, sim, scheduled):
     scheduled.clear()
     sim.no_reply = True
+    connected.UpdateStatus()
+    assert [f for _, f in scheduled if f == connected.UpdateStatus]
+
+
+@pytest.mark.xfail(strict=True, reason="polling stops after an exception")
+def test_polling_survives_exception(connected, scheduled, monkeypatch):
+    def broken():
+        raise IOError("simulated failure")
+    monkeypatch.setattr(connected.ftc, "UpdateStatus", broken)
+    scheduled.clear()
     try:
         connected.UpdateStatus()
-    except Exception:
+    except IOError:
         pass
     assert [f for _, f in scheduled if f == connected.UpdateStatus]
 

@@ -21,15 +21,11 @@ def test_device_status_error_on_set_hv(ftc, sim):
     assert ftc.HighVoltageState is None
 
 
-@pytest.mark.xfail(strict=True, raises=AttributeError,
-                   reason="self.debug is undefined, so a timeout raises AttributeError")
 def test_no_reply_returns_error(ftc, sim):
     sim.no_reply = True
     assert ftc.GetMinimumHV() == 1
 
 
-@pytest.mark.xfail(strict=True, raises=AttributeError,
-                   reason="self.debug is undefined, so a timeout raises AttributeError")
 def test_short_reply_returns_error(ftc, sim):
     sim.truncate_reply_to = 4
     assert ftc.GetVoltageSetpoint() == 1
@@ -106,6 +102,16 @@ def test_disconnect_closes_port(ftc, port):
 
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
+def test_timeout_message_only_in_debug_mode(ftc, sim, capsys):
+    sim.no_reply = True
+    ftc.GetMinimumHV()
+    assert "timed out" not in capsys.readouterr().out
+    ftc.debug = True
+    sim.no_reply = True
+    ftc.GetMinimumHV()
+    assert "Reading timed out" in capsys.readouterr().out
+
+
 def test_failed_open_raises(monkeypatch):
     def refuse(*args, **kwargs):
         raise FTC200.serial.SerialException("no such port")
