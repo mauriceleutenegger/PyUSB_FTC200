@@ -208,6 +208,19 @@ def test_hv_led_grey_when_not_connected(gui):
     assert led(gui, "HVStatusCanvas", "HVStatusLED") == "grey"
 
 
+def test_interlock_led_grey_when_not_connected(gui):
+    gui.UpdateStatus()
+    assert led(gui, "InterlockStatusCanvas", "InterlockStatusLED") == "grey"
+
+
+def test_leds_grey_after_disconnect(connected):
+    connected.UpdateStatus()
+    connected.Disconnect()
+    connected.UpdateStatus()
+    assert led(connected, "HVStatusCanvas", "HVStatusLED") == "grey"
+    assert led(connected, "InterlockStatusCanvas", "InterlockStatusLED") == "grey"
+
+
 def test_disconnect_turns_hv_off_and_releases_front_panel(connected, sim, ports):
     connected.ToggleHV()
     assert sim.hv_on

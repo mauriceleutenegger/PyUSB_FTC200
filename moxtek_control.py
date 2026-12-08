@@ -92,7 +92,9 @@ class moxtek_control_GUI (tk.Frame) :
         self.InterlockStatusCanvas.create_text \
             (50,canvas_y,text='Interlock')
         self.InterlockStatusCanvas.grid (row=1, column=2)
-        self.InterlockLEDcolor = 'red'
+        # interlock indicator: green = closed, red = open,
+        # grey = unknown (not connected)
+        self.InterlockLEDcolor = 'grey'
         self.InterlockStatusLED = \
             self.InterlockStatusCanvas.create_oval \
             (button_x0,button_y0,button_x1,button_y1,\
@@ -411,11 +413,12 @@ class moxtek_control_GUI (tk.Frame) :
             self.HVLEDcolor = "red"
         else :
             self.HVLEDcolor = "green"
-        if self.IsConnected :
-            if self.ftc.InterlockStatus :
-                self.InterlockLEDcolor = "green"
-            else :
-                self.InterlockLEDcolor = "red"
+        if not self.IsConnected or self.ftc.InterlockStatus is None :
+            self.InterlockLEDcolor = "grey"
+        elif self.ftc.InterlockStatus :
+            self.InterlockLEDcolor = "green"
+        else :
+            self.InterlockLEDcolor = "red"
         self.ConnectedCanvas.itemconfig(self.ConnectedLED, fill=self.LEDcolor)
         self.HVStatusCanvas.itemconfig(self.HVStatusLED, fill=self.HVLEDcolor)
         self.InterlockStatusCanvas.itemconfig\
