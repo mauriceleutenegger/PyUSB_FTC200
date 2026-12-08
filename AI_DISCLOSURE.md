@@ -36,8 +36,8 @@ approved the proposed fixes in advance and reviewed all the commits.
 
 ## 2026-12-08: Read-only queries and context manager
 Claude wrote each item below, one commit each, with tests against the simulator. The
-maintainer chose the scope (read-only commands and the context manager only); review of the
-commits is pending.
+maintainer chose the scope (read-only commands and the context manager only). The maintainer
+reviewed and approved all commits in this section.
 - `FTC200.py`: `GetTubeTypePreset` (0x46).
 - `FTC200.py`: `GetControlVoltageForVoltage` (0x4C).
 - `FTC200.py`: `GetHighVoltageRestoreOnPowerUp` (0x5D).
