@@ -36,8 +36,7 @@ def test_split_accepts_int():
     assert FTC200.SplitToWholeDecimal(30) == (30, 0)
 
 
-@pytest.mark.xfail(strict=True, reason="truncates instead of rounding")
 @pytest.mark.parametrize("value, expected", [(12.99, (13, 0)), (12.96, (13, 0)),
-                                              (0.06, (0, 1))])
+                                              (0.06, (0, 1)), (12.94, (12, 9)), (0.04, (0, 0))])
 def test_split_rounds_to_nearest_tenth(value, expected):
     assert FTC200.SplitToWholeDecimal(value) == expected

@@ -17,11 +17,10 @@ def PrepareCommand (command) :
     full_command.append (checksum)
     return full_command
 
-# this is meant to be used only with numbers having a single decimal place
+# split a value into whole and tenths, rounding to the nearest 0.1
+# (the controller's resolution), e.g. 12.96 -> (13, 0)
 def SplitToWholeDecimal (number) :
-    temp = number * 10
-    whole = int (temp // 10)
-    decimal = int (temp % 10)
+    whole, decimal = divmod (int (round (number * 10)), 10)
     return whole, decimal
 
 class FTC200 :
